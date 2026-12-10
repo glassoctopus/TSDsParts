@@ -1,23 +1,22 @@
 from django.db import models
+from django.conf import settings
+from django.utils import timezone
 
 class Transaction(models.Model):
-    part = models.ForeignKey("inventory.Part")
-    user = models.ForeignKey("user.User")
-    initial_supplier_name = models.CharField(null=True, blank=True)
-    initial_supplier = models.BooleanField(default=False)
-    initial_supplier_url = models.URLField(null=True, blank=True)
-    initial_input_date = models.DateField()
-    most_recent_supplier_name = models.CharField(null=True, blank=True)
-    most_recent_supplier = models.BooleanField(default=False)
-    most_recent_supplier_url = models.URLField(null=True, blank=True)
-    most_recent_supplier_date = models.DateField()
-    new_supplier_name = models.CharField(null=True, blank=True)
-    new_supplier = models.BooleanField(default=False)
-    new_supplier_url = models.URLField(null=True, blank=True)
-    new_supplier_date = models.DateField()
-    deposit = models.BooleanField(default=False)
+    part = models.ForeignKey("inventory.Part", on_delete=models.PROTECT, related_name="transactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="transactions")
+
     amount_received = models.IntegerField(null=True, blank=True)
     amount_taken = models.IntegerField(null=True, blank=True)
+    deposit = models.BooleanField(default=False)
     inventory_check = models.BooleanField(default=False)
     inventory_amount_overwrite = models.IntegerField(null=True, blank=True)
-       
+    
+    supplier_name = models.CharField(max_length=169, default="", blank=True)
+    supplier_url = models.URLField(max_length=666, default="", blank=True)
+    supplier_as_of_date = models.DateField(null=true, blank=true)
+    
+    occurred_on = models.DateTimeField(default=timezone.now)
+    
+    def __str__(self):
+        return f"{self.pk}: {self.part} in the amount of:{self.amount_received if self.deposit else self.amount_taken} by {self.user}"

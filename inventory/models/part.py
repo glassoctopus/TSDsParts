@@ -2,21 +2,54 @@ from django.db import models
 
 class Part(models.Model):
     part_name = models.CharField(max_length=69)
-    manufacturer_part_name = models.CharField(max_length=666, blank=True)
-    manufacturer_part_number = models.CharField(max_length=666, blank=True)
-    internal_part_name = models.CharField(max_length=666, blank=True)
+    manufacturer_part_name = models.CharField(max_length=666, default="", blank=True)
+    manufacturer_part_number = models.CharField(max_length=666, default="", blank=True)
+    internal_part_name = models.CharField(max_length=666, default="", blank=True)
     image = models.ImageField(upload_to="parts/", blank=True, null=True)
-    qr_code = models.CharField(max_length=113)
-    description_of_item = models.TextField(null=True)
-    description_of_usage = models.TextField(null=True)
-    location = models.TextField(null=True)
-    last_purchased_from = models.URLField(null=True)
-    amount_in_stock = models.IntegerField(blank=True)
+    qr_code = models.CharField(max_length=113, unique=True, blank=True, null=True)
+    description_of_item = models.TextField(default="", blank=True)
+    description_of_usage = models.TextField(default="", blank=True)
+    location = models.TextField(default="", blank=True)
+    last_purchased_from = models.URLField(max_length=666, default="", blank=True)
+    amount_in_stock = models.IntegerField(default=0)
     suggested_stock_amount = models.IntegerField(blank=True, null=True)
     suggested_minimum_stock_amount = models.IntegerField(blank=True, null=True)
     suggested_maximum_stock_amount = models.IntegerField(blank=True, null=True)
-    used_on_fixture(s) =
+    used_on_fixtures = models.ManyToManyField(
+        "inventory.Fixture",
+        through="inventory.PartsOnFixture",
+        related_name="parts",
+        blank=True,
+        )
     
+    def __str__(self):
+        return self.part_name
     
-
-
+    @property
+    def initial_supplier(self):
+        """that supplier"""
+        return (
+            self.transactions
+            .exclude(supplier_name="")
+            .order_by("occurred_on", "pk")
+            .first()                     
+        )
+    
+    @property
+    def current_supplier(self):
+        """a supplier, right!?!"""
+        return (
+            self.transactions
+            .exclude(supplier_name="")
+            .order_by("-occurred_on", "pk")
+            .first()
+        )
+        
+    @property
+    def supplier_history(self):
+        """all 'dem"""
+        return (
+            self.transactions
+            .exclude(supplier_name="")
+            .order_by("occurred_on")
+        )

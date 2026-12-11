@@ -16,7 +16,14 @@ class Transaction(models.Model):
     supplier_url = models.URLField(max_length=666, default="", blank=True)
     supplier_as_of_date = models.DateField(null=true, blank=true)
     
+    stock_before = models.IntegerField()
+    stock_after = models.IntegerField()
+    
     occurred_on = models.DateTimeField(default=timezone.now)
     
+    class Meta:
+        ordering = [-occurance]
+    
     def __str__(self):
-        return f"{self.pk}: {self.part} in the amount of:{self.amount_received if self.deposit else self.amount_taken} by {self.user}"
+        amount = self.amount_received if self.deposit else self.amount_taken
+        return f"{self.pk}: {self.part} in the amount of:{amount or 0} by {self.user}"

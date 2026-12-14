@@ -1,0 +1,32 @@
+html
+
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}TSDsParts{% endblock %}</title>
+    <link rel="stylsheet" href="{%static 'css/style.css' %}">
+    <script src="{% static 'js/htmx.min.js' %}" defer></script>
+    <script src="{% static 'js/alpine.min.js' %}" defer></script>
+</head>
+<body>
+    <nav class="topnav">...</nav>
+    <main>{% block content %}{% endblock %}</main>
+    <div x-data="{ transactionModalOpen: false }"
+         @open-transaction-modal.window="transactionModalOpen = true"
+         @close-transaction-modal.window="transactionModalOpen = false"
+         @keydown.escape.window="transactionModalOpen = false"
+         x-show="transactionModalOpen"
+         x-transition.opacity
+         class="modal-backdrop"
+         style="display:none">
+        <div class="modal"
+             @click.outside="transactionModalOpen = false"
+             x-ref="modal">
+            <div id="transaction-modal-body"></div>
+        </div>
+    </div>
+</body>
+</html>

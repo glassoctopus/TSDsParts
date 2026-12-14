@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily ledger at 15:00 Mon–Fri
+
+[Timer]
+OnCalendar=Mon-Fri *-*-* 15:00:00
+Unit=tsdsparts-ledger-daily.service
+
+[Install]
+WantedBy=timers.target

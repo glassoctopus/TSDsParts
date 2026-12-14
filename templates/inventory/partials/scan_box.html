@@ -1,0 +1,73 @@
+<div x-data="scanBox()" x-init="init()" class="scan-box-wrap">
+    <form hx-post="{% url 'inventory:scan' %}"
+          hx-target="#scan-result"
+          hx-swap="innerHTML"
+          @htmx:after-request="onResult($event)"
+          class="scan-form">
+      {% csrf_token %}
+      <input type="text"
+             name="code"
+             x-ref="input"
+             autocomplete="off"
+             autocapitalize="off"
+             spellcheck="false"
+             placeholder="Scan barcode or type part name…"
+             class="scan-input"
+             aria-label="Scan barcode">
+    </form>
+  
+    {# Fixed-position flash — pointer-events:none so it never blocks #}
+    <div x-show="flash"
+         x-transition.opacity.duration.150ms
+         class="scan-flash"
+         :class="flashClass"
+         x-text="flashMessage"
+         aria-live="polite"></div>
+  </div>
+  
+  <script>
+  function scanBox() {
+    return {
+      flash: false,
+      flashClass: '',
+      flashMessage: '',
+      init() {
+        this.focusInput();
+        // Kiosk: if focus drifts (click on background), snap it back.
+        // Ignore clicks on inputs/links/buttons so normal nav still works.
+        document.addEventListener('click', (e) => {
+          const interactive = e.target.closest('input, textarea, select, button, a');
+          if (!interactive) this.focusInput();
+        });
+        // Alt+S jumps back to scan box from anywhere.
+        document.addEventListener('keydown', (e) => {
+          if (e.altKey && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            this.focusInput();
+          }
+        });
+      },
+      focusInput() {
+        this.$nextTick(() => this.$refs.input && this.$refs.input.focus());
+      },
+      onResult(evt) {
+        const ok = evt.detail.successful;
+        const status = evt.detail.xhr.status;
+        // 200 = found, 404 = not found, 422 = validation/ambiguous
+        if (status === 200) {
+          this.flashClass = 'flash-ok';
+          this.flashMessage = '✓ Scanned';
+        } else if (status === 404) {
+          this.flashClass = 'flash-err';
+          this.flashMessage = '✗ Not found';
+        } else {
+          this.flashClass = 'flash-err';
+          this.flashMessage = '✗ Error';
+        }
+        this.flash = true;
+        this.focusInput();
+        setTimeout(() => { this.flash = false; }, 1200);
+      }
+    }
+  }
+  </script>

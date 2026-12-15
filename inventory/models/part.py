@@ -30,7 +30,7 @@ class Part(models.Model):
         """that supplier"""
         return (
             self.transactions
-            .exclude(supplier_name="")
+            .exclude(distributor__isnull=True)
             .order_by("occurred_on", "pk")
             .first()                     
         )
@@ -40,7 +40,7 @@ class Part(models.Model):
         """a supplier, right!?!"""
         return (
             self.transactions
-            .exclude(supplier_name="")
+            .exclude(distributor__isnull=True)
             .order_by("-occurred_on", "pk")
             .first()
         )
@@ -50,6 +50,6 @@ class Part(models.Model):
         """all 'dem"""
         return (
             self.transactions
-            .exclude(supplier_name="")
+            .exclude(distributor__isnull=True)
             .order_by("occurred_on")
         )

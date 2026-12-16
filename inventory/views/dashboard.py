@@ -1,11 +1,9 @@
-from django.contrib.auth.decorators import login_required
 from django.db.models import F
 from django.shortcuts import render
 
 from ..models import Part, Transaction
 
 
-@login_required
 def dashboard(request):
     """Kiosk home: scan box + low-stock panel + recent transactions."""
     low_stock_qs = Part.objects.filter(

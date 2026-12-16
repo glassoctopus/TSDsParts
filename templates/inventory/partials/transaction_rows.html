@@ -1,0 +1,43 @@
+{% if page.object_list %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>When</th>
+        <th>Part</th>
+        <th>User</th>
+        <th class="num">Δ</th>
+        <th class="num">Before → After</th>
+        <th>Supplier</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in page.object_list %}
+        <tr>
+          <td class="mono">{{ t.occurred_on|date:"Y-m-d H:i" }}</td>
+          <td>
+            <a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a>
+            {% if t.inventory_check %}<span class="badge">check</span>{% endif %}
+          </td>
+          <td>{{ t.user.username }}</td>
+          <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
+            {% if t.deposit %}+{% else %}−{% endif %}{{ t.amount_received|default:t.amount_taken }}
+          </td>
+          <td class="num mono">{{ t.stock_before }} → {{ t.stock_after }}</td>
+          <td class="text-muted">
+            {% if t.supplier_name %}{{ t.supplier_name }}{% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% include "inventory/partials/_pagination.html" %}
+{% else %}
+  <p class="empty-state">
+    {% if q or user_filter or kind %}
+      No transactions match those filters.
+    {% else %}
+      No transactions yet.
+    {% endif %}
+  </p>
+{% endif %}

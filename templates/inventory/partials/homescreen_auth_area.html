@@ -1,0 +1,61 @@
+{% if request.user.is_authenticated %}
+  {# ── Logged in ─────────────────────────────────────────────── #}
+  <div class="auth-signed-in">
+    <span class="auth-who">
+      Signed in as <strong>{{ request.user.profile.name|default:request.user.username }}</strong>
+    </span>
+    <form hx-post="{% url 'inventory:logout' %}"
+          hx-target="#auth-area"
+          hx-swap="innerHTML"
+          class="auth-logout-form">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary">Sign out</button>
+    </form>
+  </div>
+
+{% else %}
+  {# ── Logged out: scan box + username/password fallback ─────── #}
+  <div class="auth-signed-out">
+
+    {# Scan box — primary path, auto-focused #}
+    <form hx-post="{% url 'inventory:login_qr' %}"
+          hx-target="#auth-area"
+          hx-swap="innerHTML"
+          x-data
+          x-init="$nextTick(() => $refs.qr.focus())"
+          class="scan-form">
+      {% csrf_token %}
+      <input type="text"
+             name="code"
+             x-ref="qr"
+             autocomplete="off"
+             autocapitalize="off"
+             spellcheck="false"
+             placeholder="Scan your QR to sign in"
+             class="scan-input"
+             aria-label="Scan QR">
+    </form>
+
+    {# Username + password fallback #}
+    <details class="auth-manual">
+      <summary>Or sign in with username and password</summary>
+      <form hx-post="{% url 'inventory:login_credentials' %}"
+            hx-target="#auth-area"
+            hx-swap="innerHTML"
+            class="auth-credentials-form">
+        {% csrf_token %}
+        <label>Username
+          <input type="text" name="username" autocomplete="username" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </form>
+    </details>
+
+    {% if auth_error %}
+      <p class="auth-error">{{ auth_error }}</p>
+    {% endif %}
+  </div>
+{% endif %}

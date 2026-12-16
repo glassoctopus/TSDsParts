@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from django.conf import settings
+from .transaction import Transaction
 
 class Ledger(models.Model):
     class Period(models.TextChoices):
@@ -10,15 +11,15 @@ class Ledger(models.Model):
         YEAR = "year", "Year"
         CUSTOM = "custom", "Custom"
     
-    period = models.CharField(max_length=10, choices=Period.choices)
-    period_start = models.DateTimeField()
-    period_end = models.DateTimeField()
+    
     body = models.TextField()
     created_at = models.DateTimeField(default=timezone.now)
     
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="ledgers_created",)
     
-    
+    period = models.CharField(max_length=10, choices=Period.choices)
+    period_start = models.DateTimeField()
+    period_end = models.DateTimeField()
     
     class Meta:
         ordering = ["-period_start"]

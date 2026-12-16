@@ -9,6 +9,11 @@ class Part(models.Model):
     qr_code = models.CharField(max_length=113, unique=True, blank=True, null=True)
     description_of_item = models.TextField(default="", blank=True)
     description_of_usage = models.TextField(default="", blank=True)
+    distributors = models.ManyToManyField(
+        "inventory.Distributor",
+        related_name="supplies_these_parts",
+        blank=True,
+    )
     location = models.TextField(default="", blank=True)
     last_purchased_from = models.URLField(max_length=666, default="", blank=True)
     amount_in_stock = models.IntegerField(default=0)
@@ -30,7 +35,7 @@ class Part(models.Model):
         """that supplier"""
         return (
             self.transactions
-            .exclude(supplier_name="")
+            .exclude(distributor__isnull=True)
             .order_by("occurred_on", "pk")
             .first()                     
         )
@@ -40,8 +45,8 @@ class Part(models.Model):
         """a supplier, right!?!"""
         return (
             self.transactions
-            .exclude(supplier_name="")
-            .order_by("-occurred_on", "pk")
+            .exclude(distributor__isnull=True)
+            .order_by("-occurred_on", "-pk")
             .first()
         )
         
@@ -50,6 +55,6 @@ class Part(models.Model):
         """all 'dem"""
         return (
             self.transactions
-            .exclude(supplier_name="")
+            .exclude(distributor__isnull=True)
             .order_by("occurred_on")
         )

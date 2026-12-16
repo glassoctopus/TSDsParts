@@ -1,0 +1,66 @@
+{# Context: form (TransactionForm), part (Part), success (bool, optional) #}
+<div class="transaction-form-wrap" x-data="{ deposit: {{ form.deposit.value|yesno:'true,false'|default:'true' }} }">
+    {% if success %}
+      <div class="transaction-success">✓ Transaction recorded. Stock: {{ part.amount_in_stock }}</div>
+    {% endif %}
+  
+    <form hx-post="{% url 'inventory:transaction_create' part.pk %}"
+          hx-target="#transaction-form-container"
+          hx-swap="innerHTML"
+          class="transaction-form">
+      {% csrf_token %}
+  
+      <div class="transaction-toggle">
+        <label>
+          <input type="radio" name="deposit" value="1" x-model="deposit"
+                 {% if form.deposit.value %}checked{% endif %}>
+          <span>Deposit (+)</span>
+        </label>
+        <label>
+          <input type="radio" name="deposit" value="0" x-model="deposit"
+                 {% if not form.deposit.value %}checked{% endif %}>
+          <span>Withdraw (−)</span>
+        </label>
+      </div>
+  
+      <label>Amount
+        <input type="number" name="amount" min="1" required
+               value="{{ form.amount.value|default:'' }}"
+               class="transaction-amount">
+      </label>
+      {{ form.amount.errors }}
+  
+      <label>Supplier name (optional)
+        <input type="text" name="supplier_name"
+               value="{{ form.supplier_name.value|default:'' }}">
+      </label>
+  
+      <label>Supplier URL (optional)
+        <input type="url" name="supplier_url"
+               value="{{ form.supplier_url.value|default:'' }}">
+      </label>
+  
+      <label class="transaction-check">
+        <input type="checkbox" name="inventory_check"
+               {% if form.inventory_check.value %}checked{% endif %}>
+        Inventory check (overwrite stock)
+      </label>
+  
+      <div x-show="deposit === '0'" class="transaction-overwrite">
+        <label>Overwrite stock to
+          <input type="number" name="inventory_amount_overwrite" min="0"
+                 value="{{ form.inventory_amount_overwrite.value|default:'' }}">
+        </label>
+      </div>
+  
+      {{ form.non_field_errors }}
+  
+      <div class="transaction-actions">
+        <button type="submit" class="btn btn-primary">Record</button>
+        {% if modal %}
+          <button type="button" class="btn btn-secondary"
+                  @click="$dispatch('close-transaction-modal')">Cancel</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>

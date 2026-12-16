@@ -1,0 +1,158 @@
+# TSDsParts — Frontend / Templates Handoff 
+
+## 0. Purpose of this document
+You are picking up the **frontend** half of TSDsParts — Django templates,
+HTMX partials, Alpine.js, plain CSS. The backend models and environment
+are set up (or being finalized). This document tells you what exists,
+what's decided, and what's still open so you can build templates and
+views without re-litigating the stack.
+
+Read this whole file before proposing anything. The project owner is
+experienced at wiring systems but is deliberately keeping this app lean;
+do not add dependencies or patterns outside what's listed here.
+
+## 1. What TSDsParts is
+On-premises parts inventory web app for a **lighting rental company**
+(brands like Ayrton, Robe, GLP, Astera). Tracks:
+- Parts (LED modules, fans, lenses, etc.) with images and barcodes
+- Fixtures (catalog models, e.g. "Robe MegaPointe")
+- Fixture units/stock counts
+- Which parts go on which fixtures (with per-fixture quantity)
+- Transactions (deposits/withdrawals of parts), supplier history
+- Low-stock alerts (email via self-hosted Posta)
+- Ledger reports (day/week/month/year/custom)
+
+Primary user works at a **kiosk**: Raspberry Pi 5, attached 1920x1080
+display, mouse + keyboard, Chromium fullscreen. A small trusted set of
+users reach the app over a private **Tailscale** tailnet.
+
+## 2. Hard constraints (do not violate)
+- Python 3.11.2, Django 5.2 LTS, PostgreSQL (15 on Pi, 16 on dev)
+- **Django templates** for all HTML — no SPA, no React/Vue/Svelte
+- **HTMX** (vendored `static/js/htmx.min.js`) for server-driven partials
+- **Alpine.js** (vendored `static/js/alpine.min.js`, `defer`) for
+  client-only UI state
+- **Plain CSS** — no Tailwind build pipeline, no Sass, no PostCSS
+- Vanilla JS only for tiny glue code not covered by Alpine/HTMX
+- No Node, npm, bundler, no build step
+- No REST/DRF/GraphQL — HTMX returns **HTML partials**, not JSON
+- No cloud services, no CDN, no external fonts required at runtime
+  (system fonts or vendored files)
+- Email via Posta HTTP API (backend concern; templates only show status)
+
+## 3. Division of labor rule (critical)
+- **HTMX** = anything that talks to the Django server (search, pagination,
+  form submit, partial swap, live filters that hit the DB)
+- **Alpine.js** = anything purely client-side (dropdowns, modals, toggles,
+  local filtering of already-loaded data, focus management, scan
+  confirmation feedback)
+- Prefer the simpler of the two when a feature could use either.
+
+## 4. Kiosk and scanner workflow
+- Display 1920x1080, mouse + keyboard attached.
+- Chromium runs `--kiosk --incognito` at `http://localhost/`.
+- **Barcode scanner presents as a USB HID keyboard**: types the code,
+  sends Enter. No special JS API — it's keyboard input.
+- Scanner flow: Alpine focuses an input (`x-init="$el.focus()"`),
+  scanner types + Enter, HTMX submits to a Django view, view returns a
+  partial, HTMX swaps it, Alpine clears the field and shows confirmation.
+- **Forms must be keyboard-only operable** — no mouse required for scans.
+- Font sizes chosen in CSS, not browser zoom. Comfortable at 1080p
+  from a seated distance (body ~18–20px, headings larger; inputs large
+  enough to tap/click reliably).
+- Screen blanking / screensaver disabled.
+- Recovery notes for the owner: Alt+F4, Ctrl+Alt+T (no address bar,
+  no devtools by default).
+
+## 5. Models the templates will touch
+These exist in `inventory/models/`. Fields listed are what's relevant to
+the UI; the full models live in the repo.
+
+### Brand (`inventory/models/brand.py`)
+- `name` (unique)
+- `__str__` → name
+- `fixtures_in_stock` — property, multi-line string
+  (`"MegaPointe: 4 in stock\nSpikie: 2 in stock"`)
+
+### Fixture (`inventory/models/fixture.py`)
+- `brand` (FK Brand, PROTECT, `related_name="fixtures"`)
+- `model_name`, `image` (ImageField), `ip_rated` (bool), `stock_count` (int)
+- `__str__` → `"{brand.name} {model_name}"`
+- `total_part_types` — property, count of M2M parts
+- `parts_summary` — property, multi-line string. Each line is
+  `"{part_name} ×{qty} ({amount_in_stock} in stock){ [Other Fixture, ...]}"`
+  — the bracketed list appears when the part is used on other fixtures.
+
+### Part (`inventory/models/part.py`)
+- `part_name`, `manufacturer_part_name`, `manufacturer_part_number`,
+  `internal_part_name`, `image`, `qr_code` (unique, optional),
+  `description_of_item`, `description_of_usage`, `location`,
+  `last_purchased_from` (URL), `amount_in_stock` (int, default 0),
+  `suggested_stock_amount`, `suggested_minimum_stock_amount`,
+  `suggested_maximum_stock_amount`
+- `used_on_fixtures` — M2M through PartsOnFixture, `related_name="parts"`
+  (so `fixture.parts` → Part objects)
+- `initial_supplier`, `current_supplier` — properties, return a
+  Transaction (or None). `.supplier_name`, `.supplier_url` readable on it.
+- `supplier_history` — QuerySet of Transaction rows with supplier info
+- `transactions` — reverse FK from Transaction
+- `__str__` → part_name
+
+### PartsOnFixture (through table)
+- `part`, `fixture`, `quantity_per_fixture`
+- `part.fixture_links` → all link rows for that part
+- `fixture.part_links` → all link rows for that fixture
+- unique constraint `(fixture, part)`
+- `__str__` → `"{fixture} - {part.part_name} x{quantity}"`
+
+### Transaction
+- `part`, `user`, `amount_received` (nullable int), `amount_taken`
+  (nullable int), `deposit` (bool), `inventory_check` (bool),
+  `inventory_amount_overwrite` (nullable int),
+  `supplier_name`, `supplier_url`, `supplier_as_of_date` (nullable),
+  `stock_before`, `stock_after` (ints — set by the creation path),
+  `occurred_on` (DateTimeField, default now)
+- `__str__` → `"{pk}: {part} in the amount of: {amount} by {user}"`
+
+### Ledger
+- `period` (TextChoices: day/week/month/year/custom)
+- `period_start`, `period_end` (DateTimeField)
+- `body` (TextField — the human-readable report)
+- `created_at`, `created_by` (nullable FK user)
+- `get_period_display()` auto-generated
+- `created_by_display` property → username or "System"
+
+### LowStockAlert
+- `sent_at`, `part_count`, `body`
+
+### UserProfile (Path A — Django built-in User + profile)
+- `user` (OneToOne to auth.User, related_name="profile")
+- `manager` (bool), `name` (CharField with default
+  `"user didn't enter their name"`), `bio`, `image`
+
+## 6. URLs / views status (backend reality check)
+The backend does not yet have URL routes or views wired for most of
+these models. `tsdsparts/urls.py` currently has only the Django default
+(admin). The frontend work will create the URL patterns and views that
+templates consume.
+
+**When you propose a view, propose the URL, the view function/class,
+and the template/partial together.** No REST layer — views return HTML.
+
+## 7. HTMX patterns in use (agreed conventions)
+- Vendored at `static/js/htmx.min.js`, loaded with `defer`.
+- Templates use `hx-get` / `hx-post` / `hx-target` / `hx-swap`.
+- Views return a **partial template** (no `{% extends %}`) for HTMX
+  requests; full-page templates for normal GET.
+- Use `request.htmx` (from `django-htmx`? — **not installed**; instead
+  check `request.headers.get("HX-Request") == "true"`).
+- Loading states: `hx-indicator` with a small spinner or CSS.
+- CSRF: HTMX post forms include `{% csrf_token %}` normally — works
+  fine, no special JS needed for Django.
+
+## 8. Alpine patterns in use
+- Vendored at `static/js/alpine.min.js` with `defer`.
+- State lives in `x-data` on a component root, scoped locally.
+- Typical uses: dropdown open/close, modal visibility, scan field
+  focus + clear, local list filtering, confirmation flash.
+- **Scanner flow** (the canonical example):

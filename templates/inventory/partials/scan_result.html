@@ -1,0 +1,28 @@
+{# Rendered by scan view with `part` in context, or `error` string #}
+{% if part %}
+  <div class="scan-card scan-card-ok">
+    <div class="scan-card-body">
+      {% if part.image %}
+        <img src="{{ part.image.url }}" alt="" class="scan-card-thumb">
+      {% endif %}
+      <div class="scan-card-info">
+        <h2 class="scan-card-title">{{ part.part_name }}</h2>
+        {% if part.manufacturer_part_number %}
+          <p class="scan-card-sub mono">{{ part.manufacturer_part_number }}</p>
+        {% endif %}
+        <p class="scan-card-stock">
+          In stock: <strong class="{% if part.amount_in_stock == 0 %}text-err{% endif %}">{{ part.amount_in_stock }}</strong>
+          {% if part.location %}<span class="text-muted">· {{ part.location }}</span>{% endif %}
+        </p>
+      </div>
+    </div>
+    <div class="scan-card-actions">
+      <a href="{% url 'inventory:part_detail' part.pk %}" class="btn btn-secondary">Open</a>
+      <a href="{% url 'inventory:part_transaction' part.pk %}" class="btn btn-primary">Record transaction</a>
+    </div>
+  </div>
+{% else %}
+  <div class="scan-card scan-card-err">
+    <p class="scan-card-err-msg">{{ error|default:"No matching part." }}</p>
+  </div>
+{% endif %}

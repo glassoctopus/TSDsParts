@@ -3,7 +3,7 @@ from django.utils import timezone
 
 class LowStockAlert(models.Model):
     sent_at = models.DateTimeField(default=timezone.now)
-    part_count = models.IntegerField(blank=True, default="0")
+    part_count = models.IntegerField() 
     body = models.TextField()
     
     class Meta:

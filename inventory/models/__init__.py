@@ -10,5 +10,5 @@ from .transaction import Transaction
 from .user_profile import UserProfile
 
 __all__ = [
-    "Brand", "Distributor", "Fixture", "LowStockAlert", "Ledger", "Order", "Part", "PartsOnFixture", "Transaction", "UserProfile",
+    "Brand", "Distributor", "Fixture", "Ledger", "LowStockAlert", "Order", "Part", "PartsOnFixture", "Transaction", "UserProfile",
 ]

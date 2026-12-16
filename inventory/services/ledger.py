@@ -12,7 +12,6 @@ def _low_stock_parts():
 
 
 def build_ledger(period: str, start: datetime, end: datetime) -> str:
-    supplier = f" ({transaction.supplier_name})" if transaction.supplier_name else ""
     lines = [
         f"{period.upper()} LEDGER — {start:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M}",
         "",

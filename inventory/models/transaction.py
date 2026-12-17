@@ -40,4 +40,4 @@ class Transaction(models.Model):
     
     @property
     def supplier_name(self):
-        return self.distributor.name if self.distributor else ""
+        return self.distributor.name if self.distributor else None

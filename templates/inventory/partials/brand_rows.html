@@ -1,0 +1,32 @@
+{% if page.object_list %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Brand</th>
+        <th class="num">Fixtures</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for brand in page.object_list %}
+        <tr>
+          <td>
+            <a href="{% url 'inventory:brand_detail' brand.pk %}" class="part-link">
+              {{ brand.name }}
+            </a>
+          </td>
+          <td class="num">{{ brand.fixture_count }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% include "inventory/partials/_pagination.html" %}
+{% else %}
+  <p class="empty-state">
+    {% if q %}
+      No brands match that search.
+    {% else %}
+      No brands yet.
+    {% endif %}
+  </p>
+{% endif %}

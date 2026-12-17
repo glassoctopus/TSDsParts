@@ -1,0 +1,6 @@
+<option value="">All models</option>
+{% for f in fixtures %}
+  <option value="{{ f.pk }}" {% if f.pk|stringformat:"s" == selected_fixture_id %}selected{% endif %}>
+    {{ f.model_name }}
+  </option>
+{% endfor %}

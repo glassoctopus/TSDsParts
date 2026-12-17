@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Brands — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  <header class="page-header">
+    <h1>Brands</h1>
+  </header>
+
+  {# ── Filter bar ──────────────────────────────────────────── #}
+  <section class="filter-bar">
+    <form
+      class="filter-form"
+      hx-get="{% url 'inventory:brand_list' %}"
+      hx-target="#brand-rows"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-indicator="#spinner"
+      hx-trigger="keyup changed delay:300ms from:input[name='query'],
+            change from:find select[name='per_page']">
+
+      <label class="filter-field filter-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="{{ q }}"
+               placeholder="Brand name…" autocomplete="off">
+      </label>
+
+      <label class="filter-field filter-field-narrow">
+        <span>Per page</span>
+        <select name="per_page">
+          {% for n in per_page_options %}
+            <option value="{{ n }}" {% if n == per_page %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <noscript>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+      </noscript>
+    </form>
+
+    <span id="spinner" class="htmx-indicator spinner">Loading…</span>
+  </section>
+
+  {# ── Table ───────────────────────────────────────────────── #}
+  <section class="panel">
+    <div id="brand-rows">
+      {% include "inventory/partials/brand_rows.html" %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

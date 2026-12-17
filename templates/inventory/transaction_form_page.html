@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Record transaction — {{ part.part_name }} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  <header class="part-detail-header">
+    <a href="{% url 'inventory:part_detail' part.pk %}" class="back-link">← {{ part.part_name }}</a>
+    <h1>Record transaction</h1>
+    <p class="part-mpn">
+      {{ part.part_name }}
+      · {{ part.amount_in_stock }} in stock
+    </p>
+  </header>
+
+  <section class="panel" style="max-width: 640px;">
+    <div class="panel-body">
+      <div id="transaction-form-container">
+        {% include "inventory/partials/transaction_form.html" %}
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

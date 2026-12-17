@@ -1,0 +1,33 @@
+<div class="pagination">
+  <div class="pagination-info">
+    {% if paginator.count %}
+      Showing {{ page.start_index }}–{{ page.end_index }} of {{ paginator.count }}
+    {% endif %}
+  </div>
+
+  <nav class="pagination-nav" aria-label="Pagination">
+    {% if page.has_previous %}
+      <a class="page-link"
+         href="?{{ request.GET.urlencode }}&page={{ page.previous_page_number }}"
+         hx-get="?{{ request.GET.urlencode }}&page={{ page.previous_page_number }}"
+         hx-target="{{ pagination_target|default:'#transaction-rows' }}"
+         hx-swap="innerHTML"
+         hx-push-url="true">← Prev</a>
+    {% else %}
+      <span class="page-link disabled">← Prev</span>
+    {% endif %}
+
+    <span class="page-current">Page {{ page.number }} / {{ paginator.num_pages }}</span>
+
+    {% if page.has_next %}
+      <a class="page-link"
+         href="?{{ request.GET.urlencode }}&page={{ page.next_page_number }}"
+         hx-get="?{{ request.GET.urlencode }}&page={{ page.next_page_number }}"
+         hx-target="{{ pagination_target|default:'#transaction-rows' }}"
+         hx-swap="innerHTML"
+         hx-push-url="true">Next →</a>
+    {% else %}
+      <span class="page-link disabled">Next →</span>
+    {% endif %}
+  </nav>
+</div>

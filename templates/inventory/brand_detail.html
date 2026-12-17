@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ brand.name }} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  {# ── Header ───────────────────────────────────────────────── #}
+  <header class="part-detail-header">
+    <a href="{% url 'inventory:brand_list' %}" class="back-link">← All brands</a>
+    <h1>{{ brand.name }}</h1>
+  </header>
+
+  {# ── Fixtures of this brand ──────────────────────────────── #}
+  <section class="dashboard-columns">
+
+    {# Left: fixtures table #}
+    <div class="part-detail-left">
+      <div class="panel">
+        <header class="panel-header">
+          <h2>Fixtures <span class="badge">{{ fixtures|length }}</span></h2>
+        </header>
+        {% if fixtures %}
+          <table class="table table-compact">
+            <thead>
+              <tr>
+                <th class="cell-thumb"></th>
+                <th>Model</th>
+                <th class="num">In stock</th>
+                <th class="num">Part types</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for fixture in fixtures %}
+                <tr class="part-row">
+                  <td class="cell-thumb">
+                    {% if fixture.image %}
+                      <img src="{{ fixture.image.url }}" alt="" class="part-thumb">
+                    {% else %}
+                      <div class="part-thumb part-thumb-placeholder" aria-hidden="true"></div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{% url 'inventory:fixture_detail' fixture.pk %}" class="part-link">
+                      {{ fixture.model_name }}
+                    </a>
+                    {% if fixture.ip_rated %}
+                      <span class="badge">IP</span>
+                    {% endif %}
+                  </td>
+                  <td class="num {% if fixture.stock_count == 0 %}text-err{% endif %}">
+                    {{ fixture.stock_count }}
+                  </td>
+                  <td class="num">{{ fixture.total_part_types }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="empty-state">No fixtures for this brand yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Right: fixtures_in_stock property — the multi-line string #}
+    <div class="part-detail-right">
+      <div class="panel">
+        <header class="panel-header"><h2>Stock summary</h2></header>
+        <div class="panel-body">
+          {% if brand.fixtures_in_stock %}
+            <pre class="parts-summary">{{ brand.fixtures_in_stock }}</pre>
+          {% else %}
+            <p class="empty-state">No fixtures in stock.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</div>
+{% endblock %}

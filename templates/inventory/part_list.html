@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Parts — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  <header class="page-header">
+    <h1>Parts</h1>
+  </header>
+
+  {# ── Filter bar ──────────────────────────────────────────── #}
+  <section class="filter-bar">
+    <form
+      hx-get="{% url 'inventory:part_list' %}"
+      hx-target="#part-rows"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-indicator="#spinner"
+      hx-trigger="keyup changed delay:300ms from:input[name='query'],
+            change from:find select[name='brand'],
+            change from:find select[name='fixture'],
+            change from:find select[name='per_page']">
+
+      <label class="filter-field filter-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="{{ q }}"
+               placeholder="Part name, manufacturer #, QR…" autocomplete="off">
+      </label>
+
+      <label class="filter-field">
+        <span>Brand</span>
+        <select name="brand" id="id_brand"
+                hx-get="{% url 'inventory:fixture_options' %}"
+                hx-trigger="change"
+                hx-target="#id_fixture"
+                hx-swap="innerHTML"
+                hx-include="this"
+                onchange="var f=document.getElementById('id_fixture'); if(f){f.value='';}">
+          <option value="">All brands</option>
+          {% for b in brands %}
+            <option value="{{ b.pk }}" {% if b.pk|stringformat:"s" == brand_id %}selected{% endif %}>
+              {{ b.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Model</span>
+        <select name="fixture" id="id_fixture">
+          <option value="">All models</option>
+          {% for f in fixtures_for_brand %}
+            <option value="{{ f.pk }}" {% if f.pk|stringformat:"s" == fixture_id %}selected{% endif %}>
+              {{ f.model_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="filter-field filter-field-check">
+        <span>&nbsp;</span>
+        <label class="check-label">
+          <input type="checkbox" name="low_stock" value="1"
+                 {% if low_stock %}checked{% endif %}>
+          Low stock only
+        </label>
+      </div>
+
+      <label class="filter-field filter-field-narrow">
+        <span>Per page</span>
+        <select name="per_page">
+          {% for n in per_page_options %}
+            <option value="{{ n }}" {% if n == per_page %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <noscript>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+      </noscript>
+    </form>
+
+    <span id="spinner" class="htmx-indicator spinner">Loading…</span>
+  </section>
+
+  {# ── Table (HTMX swaps #part-rows) ───────────────────────── #}
+  <section class="panel">
+    <div id="part-rows">
+      {% include "inventory/partials/part_rows.html" %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

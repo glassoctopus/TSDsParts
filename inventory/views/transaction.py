@@ -1,7 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from ..forms import TransactionForm
@@ -33,20 +33,35 @@ def transaction_create(request, part_pk):
             part.amount_in_stock = transaction.stock_after
             part.save(update_fields=["amount_in_stock"])
 
-            form = TransactionForm()  # blank for next entry
-            return render(request, "inventory/partials/transaction_form.html",
-                          {"form": form, "part": part, "success": True, "modal": True})
+            if request.headers.get("HX-Request") == "true":
+                # HTMX POST — return the partial with a success message
+                form = TransactionForm()  # blank for next entry
+                return render(request, "inventory/partials/transaction_form.html",
+                              {"form": form, "part": part, "success": True, "modal": False})
+
+            # Direct form POST (no JS) — redirect to the part detail so the
+            # operator sees the updated stock immediately.
+            return redirect("inventory:part_detail", pk=part.pk)
     else:
         form = TransactionForm()
 
-    return render(request, "inventory/partials/transaction_form.html",
-                  {"form": form, "part": part, "modal": True})
+    # Determine which template: HTMX gets the partial, direct GET gets the page
+    if request.headers.get("HX-Request") == "true":
+        template = "inventory/partials/transaction_form.html"
+    else:
+        template = "inventory/transaction_form_page.html"
+
+    return render(request, template, {
+        "form": form,
+        "part": part,
+        "modal": True,
+    })
 
 
 # ── List ────────────────────────────────────────────────────────
 @login_required
 def transaction_list(request):
-    qs = (
+    queryset = (
         Transaction.objects
         .select_related("part", "user", "distributor")
         .order_by("-occurred_on")
@@ -54,7 +69,7 @@ def transaction_list(request):
 
     q = (request.GET.get("q") or "").strip()
     if q:
-        qs = qs.filter(
+        queryset = queryset.filter(
             Q(part__part_name__icontains=q)
             | Q(part__manufacturer_part_number__icontains=q)
             | Q(part__internal_part_name__icontains=q)
@@ -62,13 +77,13 @@ def transaction_list(request):
 
     user_filter = (request.GET.get("user") or "").strip()
     if user_filter:
-        qs = qs.filter(user__username=user_filter)
+        queryset = queryset.filter(user__username=user_filter)
 
     kind = (request.GET.get("kind") or "").strip()
     if kind == "deposit":
-        qs = qs.filter(deposit=True)
+        queryset = queryset.filter(deposit=True)
     elif kind == "withdraw":
-        qs = qs.filter(deposit=False)
+        queryset = queryset.filter(deposit=False)
 
     try:
         per_page = int(request.GET.get("per_page", 25))
@@ -76,7 +91,7 @@ def transaction_list(request):
         per_page = 25
     per_page = max(10, min(100, per_page))
 
-    paginator = Paginator(qs, per_page)
+    paginator = Paginator(queryset, per_page)
     page = paginator.get_page(request.GET.get("page", 1))
 
     usernames = (

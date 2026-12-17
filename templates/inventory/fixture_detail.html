@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ fixture.brand.name }} {{ fixture.model_name }} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  {# ── Header ───────────────────────────────────────────────── #}
+  <header class="part-detail-header">
+    <a href="{% url 'inventory:fixture_list' %}" class="back-link">← All fixtures</a>
+    <h1>
+      <a href="{% url 'inventory:brand_detail' fixture.brand.pk %}">{{ fixture.brand.name }}</a>
+      {{ fixture.model_name }}
+    </h1>
+    {% if fixture.ip_rated %}
+      <p class="part-mpn">IP rated</p>
+    {% endif %}
+  </header>
+
+  {# ── Top: image + identity ───────────────────────────────── #}
+  <section class="part-detail-top">
+
+    <div class="part-detail-image">
+      {% if fixture.image %}
+        <img src="{{ fixture.image.url }}" alt="{{ fixture.brand.name }} {{ fixture.model_name }}">
+      {% else %}
+        <div class="image-placeholder">No image</div>
+      {% endif %}
+    </div>
+
+    <div class="part-detail-identity">
+
+      <div class="identity-row stock-row">
+        <div class="stock-amount {% if fixture.stock_count == 0 %}text-err{% endif %}">
+          <span class="stock-number">{{ fixture.stock_count }}</span>
+          <span class="stock-label">in stock</span>
+        </div>
+        <div class="stock-suggestions">
+          <span>{{ fixture.total_part_types }} part type{{ fixture.total_part_types|pluralize }}</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  {# ── Parts on this fixture ───────────────────────────────── #}
+  <section class="dashboard-columns">
+
+    {# Left: parts table #}
+    <div class="part-detail-left">
+      <div class="panel">
+        <header class="panel-header">
+          <h2>Parts used on this fixture
+            <span class="badge">{{ fixture.total_part_types }}</span>
+          </h2>
+        </header>
+        {% if part_links %}
+          <table class="table table-compact">
+            <thead>
+              <tr>
+                <th class="cell-thumb"></th>
+                <th>Part</th>
+                <th class="num">Qty per fixture</th>
+                <th class="num">In stock</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for link in part_links %}
+                <tr class="part-row">
+                  <td class="cell-thumb">
+                    {% if link.part.image %}
+                      <img src="{{ link.part.image.url }}" alt="" class="part-thumb">
+                    {% else %}
+                      <div class="part-thumb part-thumb-placeholder" aria-hidden="true"></div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{% url 'inventory:part_detail' link.part.pk %}" class="part-link">
+                      {{ link.part.part_name }}
+                    </a>
+                    {% if link.part.internal_part_name %}
+                      <div class="part-sub">{{ link.part.internal_part_name }}</div>
+                    {% endif %}
+                  </td>
+                  <td class="num">×{{ link.quantity_per_fixture }}</td>
+                  <td class="num {% if link.part.amount_in_stock == 0 %}text-err{% endif %}">
+                    {{ link.part.amount_in_stock }}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="empty-state">No parts assigned to this fixture yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Right: parts_summary quick-scan block #}
+    <div class="part-detail-right">
+      <div class="panel">
+        <header class="panel-header"><h2>Parts summary</h2></header>
+        <div class="panel-body">
+          {% if fixture.parts_summary %}
+            <pre class="parts-summary">{{ fixture.parts_summary }}</pre>
+          {% else %}
+            <p class="empty-state">No summary.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</div>
+{% endblock %}

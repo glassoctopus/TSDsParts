@@ -16,7 +16,10 @@
       hx-get="{% url 'inventory:transaction_list' %}"
       hx-target="#transaction-rows"
       hx-swap="innerHTML"
-      hx-trigger="keyup changed delay:300ms from:find input[name='q'], change from:find select"
+      hx-trigger="keyup changed delay:300ms from:input[name='query'],
+            change from:find select[name='user'],
+            change from:find select[name='kind'],
+            change from:find select[name='per_page']"
       hx-push-url="true"
       hx-indicator="#spinner"
       class="filter-form">

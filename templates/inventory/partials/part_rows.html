@@ -1,0 +1,57 @@
+{% if page.object_list %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th class="cell-thumb"></th>
+        <th>Part</th>
+        <th>Manufacturer #</th>
+        <th>Location</th>
+        <th class="num">In stock</th>
+        <th class="num">Min</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for part in page.object_list %}
+        <tr class="part-row">
+          <td class="cell-thumb">
+            {% if part.image %}
+              <img src="{{ part.image.url }}" alt="" class="part-thumb">
+            {% else %}
+              <div class="part-thumb part-thumb-placeholder" aria-hidden="true"></div>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'inventory:part_detail' part.pk %}" class="part-link">
+              {{ part.part_name }}
+            </a>
+            {% if part.internal_part_name %}
+              <div class="part-sub">{{ part.internal_part_name }}</div>
+            {% endif %}
+          </td>
+          <td class="mono">{{ part.manufacturer_part_number|default:"—" }}</td>
+          <td class="text-muted">{{ part.location|default:"—" }}</td>
+          <td class="num {% if part.amount_in_stock == 0 %}text-err{% endif %}">
+            {{ part.amount_in_stock }}
+          </td>
+          <td class="num text-muted">
+            {% if part.suggested_minimum_stock_amount %}
+              {{ part.suggested_minimum_stock_amount }}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% include "inventory/partials/_pagination.html" %}
+{% else %}
+  <p class="empty-state">
+    {% if q or brand_id or fixture_id or low_stock %}
+      No parts match those filters.
+    {% else %}
+      No parts yet.
+    {% endif %}
+  </p>
+{% endif %}

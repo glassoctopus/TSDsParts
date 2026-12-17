@@ -1,0 +1,48 @@
+{% if page.object_list %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th class="cell-thumb"></th>
+        <th>Brand</th>
+        <th>Model</th>
+        <th class="num">In stock</th>
+        <th class="num">Part types</th>
+        <th>IP rated</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fixture in page.object_list %}
+        <tr>
+          <td class="cell-thumb">
+            {% if fixture.image %}
+              <img src="{{ fixture.image.url }}" alt="" class="part-thumb">
+            {% else %}
+              <div class="part-thumb part-thumb-placeholder" aria-hidden="true"></div>
+            {% endif %}
+          </td>
+          <td class="text-muted">{{ fixture.brand.name }}</td>
+          <td>
+            <a href="{% url 'inventory:fixture_detail' fixture.pk %}" class="part-link">
+              {{ fixture.model_name }}
+            </a>
+          </td>
+          <td class="num {% if fixture.stock_count == 0 %}text-err{% endif %}">
+            {{ fixture.stock_count }}
+          </td>
+          <td class="num">{{ fixture.total_part_types }}</td>
+          <td>{% if fixture.ip_rated %}<span class="badge">IP</span>{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% include "inventory/partials/_pagination.html" %}
+{% else %}
+  <p class="empty-state">
+    {% if q or brand_id %}
+      No fixtures match those filters.
+    {% else %}
+      No fixtures yet.
+    {% endif %}
+  </p>
+{% endif %}

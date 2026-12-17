@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Fixtures — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  <header class="page-header">
+    <h1>Fixtures</h1>
+  </header>
+
+  {# ── Filter bar ──────────────────────────────────────────── #}
+  <section class="filter-bar">
+    <form
+      class="filter-form"
+      hx-get="{% url 'inventory:fixture_list' %}"
+      hx-target="#fixture-rows"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-indicator="#spinner"
+      hx-trigger="keyup changed delay:300ms from:input[name='query'],
+            change from:find select[name='brand'],
+            change from:find select[name='per_page']">
+
+      <label class="filter-field filter-field-wide">
+        <span>Search</span>
+        <input type="search" name="q" value="{{ q }}"
+               placeholder="Brand or model name…" autocomplete="off">
+      </label>
+
+      <label class="filter-field">
+        <span>Brand</span>
+        <select name="brand">
+          <option value="">All brands</option>
+          {% for b in brands %}
+            <option value="{{ b.pk }}" {% if b.pk|stringformat:"s" == brand_id %}selected{% endif %}>
+              {{ b.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="filter-field filter-field-narrow">
+        <span>Per page</span>
+        <select name="per_page">
+          {% for n in per_page_options %}
+            <option value="{{ n }}" {% if n == per_page %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <noscript>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+      </noscript>
+    </form>
+
+    <span id="spinner" class="htmx-indicator spinner">Loading…</span>
+  </section>
+
+  {# ── Table ───────────────────────────────────────────────── #}
+  <section class="panel">
+    <div id="fixture-rows">
+      {% include "inventory/partials/fixture_rows.html" %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

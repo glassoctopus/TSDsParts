@@ -3,8 +3,44 @@ from django.core.paginator import Paginator
 from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, render
 
-from ..models import Brand, Fixture, Part
+from ..models import Brand, Fixture, Order, Part
 
+
+# ── autocomplete ────────────────────────────────────────────────
+@login_required
+def part_autocomplete(request):
+    """HTMX: suggestion items for the dashboard search autocomplete."""
+    query = (request.GET.get("query") or "").strip()
+    order_pk = (request.GET.get("order") or "").strip()
+
+    order = None
+    if order_pk:
+        order = (
+            Order.objects
+            .filter(pk=order_pk, user=request.user, status=Order.Status.OPEN)
+            .first()
+        )
+
+    if len(query) < 2:
+        # Too short — return empty (no suggestions until 2+ chars)
+        parts = Part.objects.none()
+    else:
+        parts = (
+            Part.objects
+            .filter(
+                Q(part_name__icontains=query)
+                | Q(manufacturer_part_name__icontains=query)
+                | Q(manufacturer_part_number__icontains=query)
+                | Q(internal_part_name__icontains=query)
+            )
+            .order_by("part_name")[:10]   # cap at 10 suggestions
+        )
+
+    return render(
+        request,
+        "inventory/partials/part_autocomplete.html",
+        {"parts": parts, "query": query, "order": order},
+    )
 
 # ── Detail ──────────────────────────────────────────────────────
 @login_required
@@ -12,25 +48,41 @@ def part_detail(request, pk):
     """Detail page for a single part."""
     part = get_object_or_404(Part, pk=pk)
 
+    open_orders_matching = (
+        Order.objects
+        .filter(
+            user=request.user,
+            status=Order.Status.OPEN,
+            fixture__parts=part,
+        )
+        .select_related("fixture", "fixture__brand")
+        .order_by("-opened_at")
+    )
+
+    open_orders_other = (
+        Order.objects
+        .filter(user=request.user, status=Order.Status.OPEN)
+        .exclude(fixture__parts=part)
+        .select_related("fixture", "fixture__brand")
+        .order_by("-opened_at")
+    )
+
     recent_transactions = (
         part.transactions
         .select_related("user", "distributor")
         .order_by("-occurred_on")[:20]
     )
-
     fixture_links = (
         part.fixture_links
         .select_related("fixture", "fixture__brand")
         .order_by("fixture__brand__name", "fixture__model_name")
     )
-
-    supplier_history = (
-        part.supplier_history
-        .select_related("distributor")
-    )
+    supplier_history = part.supplier_history.select_related("distributor")
 
     return render(request, "inventory/part_detail.html", {
         "part": part,
+        "open_orders_matching": open_orders_matching,
+        "open_orders_other": open_orders_other,
         "recent_transactions": recent_transactions,
         "fixture_links": fixture_links,
         "supplier_history": supplier_history,
@@ -43,8 +95,8 @@ def part_list(request):
     """Paginated, filterable parts list with Brand → Fixture cascade."""
     queryset = Part.objects.all().order_by("part_name")
 
-    # Free-text search
-    q = (request.GET.get("q") or "").strip()
+    # Free-text search — read "query" from the URL (matches the form's name="query")
+    q = (request.GET.get("query") or "").strip()
     if q:
         queryset = queryset.filter(
             Q(part_name__icontains=q)
@@ -57,8 +109,11 @@ def part_list(request):
     # Cascade filters
     brand_id = (request.GET.get("brand") or "").strip()
     fixture_id = (request.GET.get("fixture") or "").strip()
+    part_id = (request.GET.get("part") or "").strip()
 
-    if fixture_id:
+    if part_id:
+        queryset = queryset.filter(pk=part_id)
+    elif fixture_id:
         queryset = queryset.filter(used_on_fixtures__id=fixture_id)
     elif brand_id:
         queryset = queryset.filter(used_on_fixtures__brand_id=brand_id)
@@ -86,26 +141,82 @@ def part_list(request):
     brands = Brand.objects.order_by("name")
 
     # Fixtures for the second dropdown — only populated if a brand is selected
+    selected_brand = None
     if brand_id:
-        fixtures_for_brand = (
-            Fixture.objects
-            .filter(brand_id=brand_id)
-            .order_by("model_name")
-        )
+        selected_brand = Brand.objects.filter(pk=brand_id).first()
+        if selected_brand:
+            fixtures_for_brand = (
+                Fixture.objects
+                .filter(brand_id=selected_brand.pk)
+                .order_by("model_name")
+            )
+            total_models_for_brand = fixtures_for_brand.count()
+            total_parts_for_brand = (
+                Part.objects
+                .filter(used_on_fixtures__brand_id=selected_brand.pk)
+                .distinct()
+                .count()
+            )
+        else:
+            fixtures_for_brand = Fixture.objects.none()
+            total_models_for_brand = None
+            total_parts_for_brand = None
     else:
         fixtures_for_brand = Fixture.objects.none()
+        total_models_for_brand = None
+        total_parts_for_brand = None
+
+    # Parts for the third dropdown — only populated if a fixture is selected
+    selected_fixture = None
+    if fixture_id:
+        selected_fixture = (
+            Fixture.objects
+            .select_related("brand")
+            .filter(pk=fixture_id)
+            .first()
+        )
+        if selected_fixture:
+            parts_for_fixture = (
+                Part.objects
+                .filter(used_on_fixtures__id=selected_fixture.pk)
+                .distinct()
+                .order_by("part_name")
+            )
+            total_parts_for_fixture = parts_for_fixture.count()
+        else:
+            parts_for_fixture = Part.objects.none()
+            total_parts_for_fixture = None
+    else:
+        parts_for_fixture = Part.objects.none()
+        total_parts_for_fixture = None
+
+    # DB-wide totals for the fallback labels
+    total_brands = Brand.objects.count()
+    total_models_in_inventory = Fixture.objects.count()
+    total_parts_in_inventory = Part.objects.count()
 
     context = {
         "page": page,
         "paginator": paginator,
-        "q": q,
+        "pagination_target": "#part-rows",
+        "query": q,
         "brand_id": brand_id,
         "fixture_id": fixture_id,
+        "part_id": part_id,
         "low_stock": low_stock,
         "per_page": per_page,
         "per_page_options": [10, 25, 50, 100],
         "brands": brands,
+        "selected_brand": selected_brand,
         "fixtures_for_brand": fixtures_for_brand,
+        "selected_fixture": selected_fixture,
+        "parts_for_fixture": parts_for_fixture,
+        "total_brands": total_brands,
+        "total_models_for_brand": total_models_for_brand,
+        "total_parts_for_brand": total_parts_for_brand,
+        "total_parts_for_fixture": total_parts_for_fixture,
+        "total_models_in_inventory": total_models_in_inventory,
+        "total_parts_in_inventory": total_parts_in_inventory,
     }
 
     if request.headers.get("HX-Request") == "true":
@@ -119,13 +230,98 @@ def part_list(request):
 def fixture_options(request):
     """HTMX: <option> tags for the model dropdown, filtered by ?brand=<pk>."""
     brand_id = (request.GET.get("brand") or "").strip()
+
+    total_models_in_inventory = Fixture.objects.count()
+    total_parts_in_inventory = Part.objects.count()
+
+    brand = None
+    fixtures = Fixture.objects.none()
+    total_models_for_brand = None
+    total_parts_for_brand = None
+
     if brand_id:
-        fixtures = Fixture.objects.filter(brand_id=brand_id).order_by("model_name")
-    else:
-        fixtures = Fixture.objects.none()
+        brand = Brand.objects.filter(pk=brand_id).first()
+        if brand:
+            fixtures = (
+                Fixture.objects
+                .filter(brand_id=brand.pk)
+                .order_by("model_name")
+            )
+            total_models_for_brand = fixtures.count()
+            total_parts_for_brand = (
+                Part.objects
+                .filter(used_on_fixtures__brand_id=brand.pk)
+                .distinct()
+                .count()
+            )
 
     return render(
         request,
         "inventory/partials/fixture_options.html",
-        {"fixtures": fixtures, "selected_fixture_id": request.GET.get("selected") or ""},
+        {
+            "fixtures": fixtures,
+            "selected_fixture_id": request.GET.get("selected") or "",
+            "brand": brand,
+            "total_models_for_brand": total_models_for_brand,
+            "total_models_in_inventory": total_models_in_inventory,
+            "total_parts_for_brand": total_parts_for_brand,
+            "total_parts_in_inventory": total_parts_in_inventory,
+        },
+    )
+
+
+# ── Cascade endpoint: parts for a fixture ───────────────────────
+@login_required
+def part_options(request):
+    """HTMX: <option> tags for the parts dropdown, filtered by ?fixture=<pk>."""
+    fixture_id = (request.GET.get("fixture") or "").strip()
+    brand_id = (request.GET.get("brand") or "").strip()
+
+    total_parts_in_inventory = Part.objects.count()
+
+    fixture = None
+    brand = None
+    parts = Part.objects.none()
+    total_parts_for_fixture = None
+    total_parts_for_brand = None
+
+    if fixture_id:
+        fixture = (
+            Fixture.objects
+            .select_related("brand")
+            .filter(pk=fixture_id)
+            .first()
+        )
+        if fixture:
+            parts = (
+                Part.objects
+                .filter(used_on_fixtures__id=fixture.pk)
+                .distinct()
+                .order_by("part_name")
+            )
+            total_parts_for_fixture = parts.count()
+            brand = fixture.brand
+
+    if not fixture and brand_id:
+        brand = Brand.objects.filter(pk=brand_id).first()
+        if brand:
+            total_parts_for_brand = (
+                Part.objects
+                .filter(used_on_fixtures__brand_id=brand.pk)
+                .distinct()
+                .count()
+            )
+
+    return render(
+        request,
+        "inventory/partials/part_options.html",
+        {
+            "parts": parts,
+            "selected_part_id": request.GET.get("selected") or "",
+            "fixture": fixture,
+            "brand": brand,
+            "total_parts_for_fixture": total_parts_for_fixture,
+            "total_parts_for_brand": total_parts_for_brand,
+            "total_parts_in_inventory": total_parts_in_inventory,
+        },
     )

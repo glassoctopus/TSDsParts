@@ -42,24 +42,25 @@ class TransactionForm(forms.ModelForm):
         cleaned = super().clean()
         deposit = cleaned.get("deposit")
         amount = cleaned.get("amount")
+        distributor = cleaned.get("distributor")
         inventory_check = cleaned.get("inventory_check")
         overwrite = cleaned.get("inventory_amount_overwrite")
 
-        # For a normal deposit/withdraw, `amount` must be present.
-        # For an inventory check with an overwrite value, `amount` can be blank.
         if inventory_check and overwrite is not None:
-            # Overwrite path — no amount needed
             pass
         elif amount is None:
             self.add_error("amount", "Enter an amount, or tick Inventory check with an overwrite value.")
 
-        # Route `amount` to the right model field.
+        # Deposits require a distributor — parts come in from a supplier.
+        if deposit and not distributor:
+            self.add_error("distributor", "A deposit requires a distributor.")
+
         if amount is not None:
             if deposit:
                 cleaned["amount_received"] = amount
                 cleaned["amount_taken"] = None
             else:
-                cleaned["amount_taken"] = amount
+                cleaned["amount_taken"] = -abs(amount)
                 cleaned["amount_received"] = None
 
         return cleaned

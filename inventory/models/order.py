@@ -40,6 +40,10 @@ class Order(models.Model):
 
     def __str__(self):
         return f"Order {self.pk} — asset {self.asset_tag} ({self.status})"
+    
+    @property
+    def has_withdrawals(self):
+        return self.transactions.filter(deposit=False).exists()
 
     @property
     def parts_withdrawn_summary(self) -> str:

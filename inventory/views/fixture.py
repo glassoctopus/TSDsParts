@@ -3,7 +3,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 
-from ..models import Brand, Fixture
+from ..models import Brand, Fixture, Part
 
 
 # ── Detail ──────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ def fixture_list(request):
     )
 
     # Free-text search across brand name + model name
-    q = (request.GET.get("q") or "").strip()
+    q = (request.GET.get("query") or "").strip()
     if q:
         queryset = queryset.filter(
             Q(model_name__icontains=q)
@@ -67,7 +67,7 @@ def fixture_list(request):
         "page": page,
         "paginator": paginator,
         "pagination_target": "#fixture-rows",
-        "q": q,
+        "query": q,
         "brand_id": brand_id,
         "per_page": per_page,
         "per_page_options": [10, 25, 50, 100],
@@ -78,3 +78,45 @@ def fixture_list(request):
         return render(request, "inventory/partials/fixture_rows.html", context)
 
     return render(request, "inventory/fixture_list.html", context)
+
+@login_required
+def fixture_options(request):
+    """HTMX: <option> tags for the model dropdown, filtered by ?brand=<pk>."""
+    brand_id = (request.GET.get("brand") or "").strip()
+    total_models_in_inventory = Fixture.objects.count()
+    total_parts_in_inventory = Part.objects.count()
+
+    brand = None
+    fixtures = Fixture.objects.none()
+    total_models_for_brand = None
+    total_parts_for_brand = None
+
+    if brand_id:
+        brand = Brand.objects.filter(pk=brand_id).first()
+        if brand:
+            fixtures = (
+                Fixture.objects
+                .filter(brand_id=brand.pk)
+                .order_by("model_name")
+            )
+            total_models_for_brand = fixtures.count()
+            total_parts_for_brand = (
+                Part.objects
+                .filter(used_on_fixtures__brand_id=brand.pk)
+                .distinct()
+                .count()
+            )
+
+    return render(
+        request,
+        "inventory/partials/fixture_options.html",
+        {
+            "fixtures": fixtures,
+            "selected_fixture_id": request.GET.get("selected") or "",
+            "brand": brand,
+            "total_models_for_brand": total_models_for_brand,
+            "total_models_in_inventory": total_models_in_inventory,
+            "total_parts_for_brand": total_parts_for_brand,
+            "total_parts_in_inventory": total_parts_in_inventory,
+        },
+    )

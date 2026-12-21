@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Order #{{ order.pk }} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  <header class="part-detail-header">
+    <a href="{% url 'inventory:order_list' %}" class="back-link">← All orders</a>
+    <h1>Order #{{ order.pk }}</h1>
+    <p class="part-mpn">
+      Asset <span class="mono">{{ order.asset_tag }}</span>
+      · {{ order.fixture.brand.name }} {{ order.fixture.model_name }}
+      · {{ order.user.username }}
+    </p>
+  </header>
+
+  <section class="part-detail-top">
+    <div class="part-detail-identity">
+      <div class="identity-row stock-row">
+        <div class="stock-suggestions">
+          <span>Opened: <strong>{{ order.opened_at|date:"Y-m-d H:i" }}</strong></span>
+          {% if order.closed_at %}
+            <span>Closed: <strong>{{ order.closed_at|date:"Y-m-d H:i" }}</strong></span>
+          {% endif %}
+        </div>
+        <span class="badge order-status-{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      {% if order.notes %}
+        <p class="order-notes">{{ order.notes|linebreaksbr }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ── Add a transaction: cascade + autocomplete ─────────── #}
+  <section class="panel">
+    <header class="panel-header">
+      <h2>Add a transaction to this order</h2>
+    </header>
+    <div class="panel-body order-add-transaction">
+
+        <div class="order-cascade">
+        {% include "inventory/partials/part_cascade.html" with part_select_mode="transaction_form" part_pick_order_pk=order.pk %}
+        </div>
+
+        {% include "inventory/partials/part_autocomplete_input.html" with autocomplete_label="Or type a part name:" %}
+
+    </div>
+  </section>
+
+  {# ── Inline transaction form (populated by HTMX on part pick) ── #}
+  <div id="transaction-form-container"></div>
+
+  {# ── Parts withdrawn summary ─────────────────────────────── #}
+  <section class="panel" id="order-withdrawal-summary">
+    <header class="panel-header">
+      <h2>Parts withdrawn</h2>
+      <a href="{% url 'inventory:transaction_list' %}?order={{ order.pk }}"
+         class="panel-link">View in transaction list →</a>
+    </header>
+    {% if withdrawal_summary %}
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>Part</th>
+            <th class="num">Withdrawn</th>
+            <th class="num">In stock</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in withdrawal_summary %}
+            <tr>
+              <td>
+                <a href="{% url 'inventory:transaction_list' %}?order={{ order.pk }}&query={{ row.part__part_name|urlencode }}">
+                  {{ row.part__part_name }}
+                </a>
+              </td>
+              <td class="num">×{{ row.total_taken|default:0 }}</td>
+              <td class="num">{{ row.part__amount_in_stock }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty-state">No parts withdrawn.</p>
+    {% endif %}
+  </section>
+
+  {# ── Transactions on this order ──────────────────────────── #}
+  <section class="panel" id="order-transactions">
+    <header class="panel-header">
+      <h2>Transactions <span class="badge">{{ transactions|length }}</span></h2>
+    </header>
+    {% if transactions %}
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Part</th>
+            <th>User</th>
+            <th class="num">Δ</th>
+            <th class="num">Before → After</th>
+            <th>Supplier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+            <tr>
+              <td class="mono">{{ t.occurred_on|date:"Y-m-d H:i" }}</td>
+              <td><a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a></td>
+              <td>{{ t.user.username }}</td>
+              <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
+                {{ t.amount_received|default:t.amount_taken }}
+              </td>
+              <td class="num mono">{{ t.stock_before }} → {{ t.stock_after }}</td>
+              <td class="text-muted">
+                {% if t.supplier_name %}{{ t.supplier_name }}{% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty-state">No transactions on this order yet.</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

@@ -48,7 +48,7 @@
   {% include "inventory/partials/_pagination.html" %}
 {% else %}
   <p class="empty-state">
-    {% if q or brand_id or fixture_id or low_stock %}
+    {% if query or brand_id or fixture_id or low_stock %}
       No parts match those filters.
     {% else %}
       No parts yet.

@@ -1,0 +1,31 @@
+<nav class="topnav">
+    <a href="{% url 'inventory:dashboard' %}" class="nav-brand">TSDsParts</a>
+
+    {% if request.user.is_authenticated %}
+        <div class="nav-links">
+            <a href="{% url 'inventory:part_list' %}"
+               class="nav-link {% if active_nav == 'parts' %}nav-link-active{% endif %}">Parts</a>
+            <a href="{% url 'inventory:fixture_list' %}"
+               class="nav-link {% if active_nav == 'fixtures' %}nav-link-active{% endif %}">Fixtures</a>
+            <a href="{% url 'inventory:brand_list' %}"
+               class="nav-link {% if active_nav == 'brands' %}nav-link-active{% endif %}">Brands</a>
+            <a href="{% url 'inventory:order_list' %}"
+               class="nav-link {% if active_nav == 'orders' %}nav-link-active{% endif %}">Orders</a>
+            <a href="{% url 'inventory:transaction_list' %}"
+               class="nav-link {% if active_nav == 'transactions' %}nav-link-active{% endif %}">Transactions</a>
+            {% if request.user.is_staff %}
+                <a href="/admin/" class="nav-link nav-link-admin">Admin</a>
+            {% endif %}
+        </div>
+
+        <div class="nav-user">
+            <span class="nav-user-name">
+                {{ request.user.profile.name|default:request.user.username }}
+            </span>
+            <form method="post" action="{% url 'inventory:logout' %}" class="nav-logout-form">
+                {% csrf_token %}
+                <button type="submit" class="nav-logout-btn">Sign out</button>
+            </form>
+        </div>
+    {% endif %}
+</nav>

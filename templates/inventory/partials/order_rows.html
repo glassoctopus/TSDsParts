@@ -1,0 +1,48 @@
+{% if page.object_list %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Opened</th>
+        <th>Asset tag</th>
+        <th>Fixture</th>
+        <th>User</th>
+        <th>Status</th>
+        <th>Parts withdrawn</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for order in page.object_list %}
+        <tr>
+          <td class="mono">{{ order.opened_at|date:"Y-m-d H:i" }}</td>
+          <td class="mono">
+            <a href="{% url 'inventory:order_detail' order.pk %}">{{ order.asset_tag }}</a>
+          </td>
+          <td>{{ order.fixture.brand.name }} {{ order.fixture.model_name }}</td>
+          <td>{{ order.user.username }}</td>
+          <td>
+            <span class="badge order-status-{{ order.status }}">{{ order.get_status_display }}</span>
+          </td>
+          <td class="text-muted order-summary">
+            {% if order.has_withdrawals %}
+                {{ order.parts_withdrawn_summary|linebreaksbr }}
+            {% else %}
+                —
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if paginator.num_pages > 1 %}
+    {% include "inventory/partials/_pagination.html" %}
+  {% endif %}
+{% else %}
+  <p class="empty-state">
+    {% if query or status_filter or user_filter %}
+      No orders match those filters.
+    {% else %}
+      No orders yet.
+    {% endif %}
+  </p>
+{% endif %}

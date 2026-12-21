@@ -4,8 +4,8 @@
 {% block title %}Record transaction — {{ part.part_name }} — TSDsParts{% endblock %}
 
 {% block content %}
-<div class="part-detail">
 
+<div class="part-detail">
   <header class="part-detail-header">
     <a href="{% url 'inventory:part_detail' part.pk %}" class="back-link">← {{ part.part_name }}</a>
     <h1>Record transaction</h1>
@@ -25,3 +25,40 @@
 
 </div>
 {% endblock %}
+
+{% if success %}
+  <div class="transaction-success">✓ Transaction recorded. Stock: {{ part.amount_in_stock }}</div>
+
+  <div class="transaction-recent">
+    <h3>Your transactions in the last hour</h3>
+    {% if recent_user_transactions %}
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>When</th><th>Part</th><th class="num">Δ</th><th>Order</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in recent_user_transactions %}
+            <tr>
+              <td class="mono">{{ t.occurred_on|date:"H:i" }}</td>
+              <td><a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a></td>
+              <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
+                {% if t.deposit %}+{% else %}-{% endif %}{{ t.amount_received|default:t.amount_taken }}
+              </td>
+              <td>
+                {% if t.order %}
+                  <a href="#">{{ t.order }}</a>  {# link to order_detail when it exists #}
+                {% else %}
+                  <span class="text-muted">none</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-muted">No other transactions in the last hour.</p>
+    {% endif %}
+  </div>
+{% endif %}

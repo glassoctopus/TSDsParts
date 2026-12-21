@@ -1,5 +1,5 @@
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 
 from ..models import UserProfile
@@ -41,6 +41,8 @@ def login_qr(request):
 
 @require_POST
 def logout_view(request):
-    """Sign out and re-render the logged-out auth area."""
+    """Sign out. HTMX: return the auth-area partial. Plain POST: redirect to dashboard."""
     auth_logout(request)
-    return _auth_area(request)
+    if request.headers.get("HX-Request") == "true":
+        return _auth_area(request)
+    return redirect("inventory:dashboard")

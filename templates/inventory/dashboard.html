@@ -19,6 +19,8 @@
       <div id="scan-result" class="scan-result"></div>
     </section>
 
+    {% include "inventory/partials/part_autocomplete_input.html" %}
+
     {# ── Lower two-column area ── #}
     <section class="dashboard-columns">
 
@@ -63,7 +65,7 @@
                   <td class="mono">{{ t.occurred_on|date:"H:i" }}</td>
                   <td><a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a></td>
                   <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
-                    {% if t.deposit %}+{% else %}−{% endif %}{{ t.amount_received|default:t.amount_taken }}
+                    {% if t.deposit %}+{% else %}-{% endif %}{{ t.amount_received|default:t.amount_taken }}
                   </td>
                   <td>{{ t.user.username }}</td>
                 </tr>

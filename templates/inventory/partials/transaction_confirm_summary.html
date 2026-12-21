@@ -1,0 +1,14 @@
+<div class="transaction-confirm-summary">
+  <p><strong>Part:</strong> {{ part.part_name }}</p>
+  <p><strong>Direction:</strong>
+    {% if deposit %}<span class="text-ok">Deposit</span>{% else %}<span class="text-err">Withdrawal</span>{% endif %}
+  </p>
+  <p><strong>Amount:</strong> {{ amount }}</p>
+  {% if distributor %}
+    <p><strong>Distributor:</strong> {{ distributor.name }}</p>
+  {% endif %}
+  {% if order %}
+    <p><strong>Order:</strong> {{ order }}</p>
+  {% endif %}
+  <p><strong>Stock:</strong> {{ part.amount_in_stock }} → {{ stock_after }}</p>
+</div>

@@ -1,0 +1,8 @@
+{% include "inventory/partials/confirm_dialog.html" with
+   title="Confirm transaction"
+   summary_template="inventory/partials/transaction_confirm_summary.html"
+   confirm_label="Record transaction"
+   confirm_hx_post=transaction_create_url
+   confirm_hx_target="#transaction-form-container"
+   confirm_hx_include="#transaction-form"
+%}

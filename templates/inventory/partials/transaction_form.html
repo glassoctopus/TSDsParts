@@ -1,66 +1,164 @@
-{# Context: form (TransactionForm), part (Part), success (bool, optional) #}
-<div class="transaction-form-wrap" x-data="{ deposit: {{ form.deposit.value|yesno:'true,false'|default:'true' }} }">
-    {% if success %}
-      <div class="transaction-success">✓ Transaction recorded. Stock: {{ part.amount_in_stock }}</div>
-    {% endif %}
-  
-    <form hx-post="{% url 'inventory:transaction_create' part.pk %}"
-          hx-target="#transaction-form-container"
-          hx-swap="innerHTML"
-          class="transaction-form">
-      {% csrf_token %}
-  
-      <div class="transaction-toggle">
-        <label>
-          <input type="radio" name="deposit" value="1" x-model="deposit"
-                 {% if form.deposit.value %}checked{% endif %}>
-          <span>Deposit (+)</span>
-        </label>
-        <label>
-          <input type="radio" name="deposit" value="0" x-model="deposit"
-                 {% if not form.deposit.value %}checked{% endif %}>
-          <span>Withdraw (−)</span>
-        </label>
-      </div>
-  
-      <label>Amount
-        <input type="number" name="amount" min="1" required
-               value="{{ form.amount.value|default:'' }}"
-               class="transaction-amount">
-      </label>
-      {{ form.amount.errors }}
-  
-      <label>Supplier name (optional)
-        <input type="text" name="supplier_name"
-               value="{{ form.supplier_name.value|default:'' }}">
-      </label>
-  
-      <label>Supplier URL (optional)
-        <input type="url" name="supplier_url"
-               value="{{ form.supplier_url.value|default:'' }}">
-      </label>
-  
-      <label class="transaction-check">
-        <input type="checkbox" name="inventory_check"
-               {% if form.inventory_check.value %}checked{% endif %}>
-        Inventory check (overwrite stock)
-      </label>
-  
-      <div x-show="deposit === '0'" class="transaction-overwrite">
-        <label>Overwrite stock to
-          <input type="number" name="inventory_amount_overwrite" min="0"
-                 value="{{ form.inventory_amount_overwrite.value|default:'' }}">
-        </label>
-      </div>
-  
-      {{ form.non_field_errors }}
-  
-      <div class="transaction-actions">
-        <button type="submit" class="btn btn-primary">Record</button>
-        {% if modal %}
-          <button type="button" class="btn btn-secondary"
-                  @click="$dispatch('close-transaction-modal')">Cancel</button>
-        {% endif %}
-      </div>
-    </form>
+{% if order %}
+  <div class="transaction-order-banner">
+    <strong>Adding to order #{{ order.pk }}</strong>
+    — {{ order.fixture.brand.name }} {{ order.fixture.model_name }}
+    (asset {{ order.asset_tag }})
   </div>
+{% endif %}
+
+<div class="transaction-user-banner">
+  <strong>{{ user.profile.name|default:user.username }}</strong> is performing this transaction for part: <strong>{{ part.part_name }}</strong>
+</div>
+
+{% if part_fixtures %}
+  <div class="transaction-part-affiliates">
+    Used on:
+    {% for fixture in part_fixtures %}
+      <a href="{% url 'inventory:fixture_detail' fixture.pk %}">{{ fixture.brand.name }} {{ fixture.model_name }}</a>{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="transaction-form-wrap"
+     x-data="{
+       deposit: {{ form.deposit.value|yesno:'true,false'|default:'false' }},
+       inventoryCheck: {{ form.inventory_check.value|yesno:'true,false'|default:'false' }}
+     }">
+
+  {% if success %}
+    <div class="transaction-success">✓ Transaction recorded. Stock: {{ part.amount_in_stock }}</div>
+  {% endif %}
+
+  <form hx-post="{% url 'inventory:transaction_create' part.pk %}"
+        hx-target="#transaction-form-container"
+        hx-swap="innerHTML"
+        class="transaction-form">
+    {% csrf_token %}
+
+    {# Preserve order binding across the POST #}
+    <input type="hidden" name="order" value="{{ order.pk|default:'' }}">
+
+    <div class="transaction-toggle">
+      <label>
+        <input type="radio" name="deposit" value="true" x-model="deposit"
+               {% if form.deposit.value %}checked{% endif %}>
+        <span>Deposit (+)</span>
+      </label>
+      <label>
+        <input type="radio" name="deposit" value="false" x-model="deposit"
+               {% if not form.deposit.value %}checked{% endif %}>
+        <span>Withdraw (−)</span>
+      </label>
+    </div>
+
+    <label>Amount
+      <input type="number" name="amount" min="1" x-bind:required="!inventoryCheck"
+             value="{{ form.amount.value|default:'' }}"
+             class="transaction-amount">
+    </label>
+    {{ form.amount.errors }}
+
+    <label>Distributor (optional)
+      <select name="distributor">
+        <option value="">— None —</option>
+        {% for distributor in form.fields.distributor.queryset %}
+          <option value="{{ distributor.pk }}"
+                  {% if form.distributor.value == distributor.pk|stringformat:"s" %}selected{% endif %}>
+            {{ distributor.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ form.distributor.errors }}
+
+    <label class="transaction-check">
+      <input type="checkbox" name="inventory_check" x-model="inventoryCheck"
+             {% if form.inventory_check.value %}checked{% endif %}>
+      Inventory check (overwrite stock)
+    </label>
+
+    <div x-show="inventoryCheck" class="transaction-overwrite">
+      <label>Overwrite stock to
+        <input type="number" name="inventory_amount_overwrite" min="0"
+               value="{{ form.inventory_amount_overwrite.value|default:'' }}">
+      </label>
+      {{ form.inventory_amount_overwrite.errors }}
+    </div>
+
+    {{ form.non_field_errors }}
+
+    <div class="transaction-actions">
+      <button type="button"
+              class="btn"
+              x-bind:class="deposit === 'true' ? 'btn-ok' : 'btn-warn'"
+              x-text="deposit === 'true' ? 'Record deposit' : 'Record withdrawal'"
+              hx-get="{% url 'inventory:transaction_confirm' part.pk %}"
+              hx-target="#confirmation-container"
+              hx-swap="innerHTML"
+              hx-include="closest form">Record</button>
+      {% if modal %}
+        <button type="button" class="btn btn-secondary"
+                @click="$dispatch('close-transaction-modal')">Cancel</button>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if success %}
+    <div class="transaction-after-success">
+
+      {% if recent_user_transactions %}
+        <div class="transaction-recent">
+          <h3>Your transactions in the last hour</h3>
+          <table class="table table-compact">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Part</th>
+                <th class="num">Δ</th>
+                <th>Order</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in recent_user_transactions %}
+                <tr>
+                  <td class="mono">{{ t.occurred_on|date:"H:i" }}</td>
+                  <td><a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a></td>
+                  <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
+                    {% if t.deposit %}+{% else %} {% endif %}{{ t.amount_received|default:t.amount_taken }}
+                  </td>
+                  <td>
+                    {% if t.order %}
+                      <a href="{% url 'inventory:order_detail' t.order.pk %}">{{ t.order }}</a>
+                    {% else %}
+                      <span class="text-muted">none</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <div class="transaction-next-actions">
+        <a href="{% url 'inventory:transaction_create' part.pk %}{% if order %}?order={{ order.pk }}{% endif %}"
+           class="btn btn-secondary">Another transaction for this part</a>
+
+        {% if same_brand_model_fixture %}
+          <a href="{% url 'inventory:part_list' %}?brand={{ same_brand_model_fixture.brand.pk }}&fixture={{ same_brand_model_fixture.pk }}"
+             class="btn btn-secondary">
+            New part from {{ same_brand_model_fixture.brand.name }} {{ same_brand_model_fixture.model_name }}
+          </a>
+        {% else %}
+          <a href="{% url 'inventory:part_list' %}"
+             class="btn btn-secondary">Pick another part</a>
+        {% endif %}
+
+        <a href="{% url 'inventory:part_detail' part.pk %}"
+           class="btn btn-secondary">Back to {{ part.part_name }}</a>
+      </div>
+
+    </div>
+  {% endif %}
+  <div id="confirmation-container"></div>
+</div>

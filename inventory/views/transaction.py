@@ -1,11 +1,15 @@
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
+from django.utils import timezone
 
 from ..forms import TransactionForm
-from ..models import Part, Transaction
+from ..models import Distributor, Order, Part, Transaction
 
 
 # ── Create ──────────────────────────────────────────────────────
@@ -13,6 +17,39 @@ from ..models import Part, Transaction
 @require_http_methods(["GET", "POST"])
 def transaction_create(request, part_pk):
     part = get_object_or_404(Part, pk=part_pk)
+    is_htmx = request.headers.get("HX-Request") == "true"
+
+    order_pk = (request.POST.get("order") or request.GET.get("order") or "").strip()
+    order = None
+    if order_pk:
+        order = (
+            Order.objects
+            .filter(
+                pk=order_pk,
+                status=Order.Status.OPEN,
+            )
+            .select_related("fixture", "fixture__brand")
+            .first()
+        )
+
+    part_fixtures = (
+        part.used_on_fixtures
+        .select_related("brand")
+        .order_by("brand__name", "model_name")
+    )
+
+    same_brand_model_fixture = None
+    if order and order.fixture:
+        same_brand_model_fixture = order.fixture
+    elif part_fixtures:
+        same_brand_model_fixture = part_fixtures.first()
+
+    recent_user_transactions = (
+        Transaction.objects
+        .filter(user=request.user, occurred_on__gte=timezone.now() - timedelta(hours=1))
+        .select_related("part", "order", "order__fixture", "order__fixture__brand")
+        .order_by("-occurred_on")[:20]
+    )
 
     if request.method == "POST":
         form = TransactionForm(request.POST)
@@ -20,33 +57,49 @@ def transaction_create(request, part_pk):
             transaction = form.save(commit=False)
             transaction.part = part
             transaction.user = request.user
+            transaction.order = order
             transaction.stock_before = part.amount_in_stock
 
             if transaction.inventory_check and transaction.inventory_amount_overwrite is not None:
                 transaction.stock_after = transaction.inventory_amount_overwrite
-            elif transaction.deposit:
-                transaction.stock_after = transaction.stock_before + (transaction.amount_received or 0)
             else:
-                transaction.stock_after = transaction.stock_before - (transaction.amount_taken or 0)
+                transaction.stock_after = (
+                    transaction.stock_before
+                    + (transaction.amount_received or 0)
+                    + (transaction.amount_taken or 0)
+                )
 
             transaction.save()
             part.amount_in_stock = transaction.stock_after
             part.save(update_fields=["amount_in_stock"])
 
-            if request.headers.get("HX-Request") == "true":
-                # HTMX POST — return the partial with a success message
-                form = TransactionForm()  # blank for next entry
-                return render(request, "inventory/partials/transaction_form.html",
-                              {"form": form, "part": part, "success": True, "modal": False})
+            recent_user_transactions = (
+                Transaction.objects
+                .filter(user=request.user, occurred_on__gte=timezone.now() - timedelta(hours=1))
+                .select_related("part", "order", "order__fixture", "order__fixture__brand")
+                .order_by("-occurred_on")[:20]
+            )
 
-            # Direct form POST (no JS) — redirect to the part detail so the
-            # operator sees the updated stock immediately.
+            if is_htmx:
+                form = TransactionForm()
+                return render(request, "inventory/partials/transaction_form.html", {
+                    "form": form,
+                    "part": part,
+                    "order": order,
+                    "success": True,
+                    "modal": False,
+                    "part_fixtures": part_fixtures,
+                    "same_brand_model_fixture": same_brand_model_fixture,
+                    "recent_user_transactions": recent_user_transactions,
+                })
+
+            if order:
+                return redirect("inventory:order_detail", pk=order.pk)
             return redirect("inventory:part_detail", pk=part.pk)
     else:
         form = TransactionForm()
 
-    # Determine which template: HTMX gets the partial, direct GET gets the page
-    if request.headers.get("HX-Request") == "true":
+    if is_htmx:
         template = "inventory/partials/transaction_form.html"
     else:
         template = "inventory/transaction_form_page.html"
@@ -54,9 +107,43 @@ def transaction_create(request, part_pk):
     return render(request, template, {
         "form": form,
         "part": part,
-        "modal": True,
+        "order": order,
+        "modal": False,
+        "part_fixtures": part_fixtures,
+        "same_brand_model_fixture": same_brand_model_fixture,
+        "recent_user_transactions": recent_user_transactions,
     })
 
+@login_required
+def transaction_confirm(request, part_pk):
+    """HTMX GET — renders the confirmation summary for a pending transaction."""
+    part = get_object_or_404(Part, pk=part_pk)
+
+    deposit = request.GET.get("deposit") == "true"
+    try:
+        amount = int(request.GET.get("amount") or "0")
+    except ValueError:
+        amount = 0
+
+    distributor_id = (request.GET.get("distributor") or "").strip()
+    distributor = Distributor.objects.filter(pk=distributor_id).first() if distributor_id else None
+
+    order_pk = (request.GET.get("order") or "").strip()
+    order = None
+    if order_pk:
+        order = Order.objects.filter(pk=order_pk, status=Order.Status.OPEN).first()
+
+    stock_after = part.amount_in_stock + amount if deposit else part.amount_in_stock - amount
+
+    return render(request, "inventory/partials/transaction_confirm.html", {
+        "part": part,
+        "deposit": deposit,
+        "amount": amount,
+        "distributor": distributor,
+        "order": order,
+        "stock_after": stock_after,
+        "transaction_create_url": reverse("inventory:transaction_create", args=[part.pk]),
+    })
 
 # ── List ────────────────────────────────────────────────────────
 @login_required
@@ -67,7 +154,7 @@ def transaction_list(request):
         .order_by("-occurred_on")
     )
 
-    q = (request.GET.get("q") or "").strip()
+    q = (request.GET.get("query") or "").strip()
     if q:
         queryset = queryset.filter(
             Q(part__part_name__icontains=q)
@@ -84,6 +171,10 @@ def transaction_list(request):
         queryset = queryset.filter(deposit=True)
     elif kind == "withdraw":
         queryset = queryset.filter(deposit=False)
+        
+    order_id = (request.GET.get("order") or "").strip()
+    if order_id:
+        queryset = queryset.filter(order_id=order_id)
 
     try:
         per_page = int(request.GET.get("per_page", 25))
@@ -104,9 +195,11 @@ def transaction_list(request):
     context = {
         "page": page,
         "paginator": paginator,
-        "q": q,
+        "pagination_target": "#transaction-rows",
+        "query": q,
         "user_filter": user_filter,
         "kind": kind,
+        "order_filter": order_id,
         "per_page": per_page,
         "usernames": usernames,
         "per_page_options": [10, 25, 50, 100],

@@ -5,13 +5,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}TSDsParts{% endblock %}</title>
-    <link rel="stylesheet" href="{%static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <script src="{% static 'javascript/htmx.min.js' %}" defer></script>
     <script src="{% static 'javascript/alpine.min.js' %}" defer></script>
 </head>
 <body>
-    <nav class="topnav">...</nav>
+    {% include "inventory/partials/topnav.html" %}
+
     <main>{% block content %}{% endblock %}</main>
+
     <div x-data="{ transactionModalOpen: false }"
          @open-transaction-modal.window="transactionModalOpen = true"
          @close-transaction-modal.window="transactionModalOpen = false"

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Start an order — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  <header class="part-detail-header">
+    <a href="{% if from_part %}{% url 'inventory:part_detail' from_part %}{% else %}{% url 'inventory:dashboard' %}{% endif %}"
+       class="back-link">
+      ← {% if from_part %}Back to part{% else %}Dashboard{% endif %}
+    </a>
+    <h1>Start an order</h1>
+    {% if from_part %}
+      <p class="part-mpn">
+        For the transaction on part #{{ from_part }} — the order will be attached to the transaction after creation.
+      </p>
+    {% endif %}
+  </header>
+
+  <section class="panel" style="max-width: 640px;">
+    <div class="panel-body">
+
+      <form method="post" action="{% url 'inventory:order_create' %}{% if from_part %}?from_part={{ from_part }}{% endif %}"
+            class="order-create-form">
+        {% csrf_token %}
+
+        {# Preserve the originating part across POST so the redirect happens #}
+        <input type="hidden" name="from_part" value="{{ from_part }}">
+
+        <label>
+          <span>Asset tag</span>
+          {{ form.asset_tag }}
+          {{ form.asset_tag.errors }}
+        </label>
+
+        <label>
+          <span>Fixture</span>
+          {{ form.fixture }}
+          {{ form.fixture.errors }}
+        </label>
+
+        <label>
+          <span>Notes (optional)</span>
+          {{ form.notes }}
+          {{ form.notes.errors }}
+        </label>
+
+        {{ form.non_field_errors }}
+
+        <div class="order-create-actions">
+          <button type="submit" class="btn btn-primary">Create order</button>
+          <a href="{% if from_part %}{% url 'inventory:part_detail' from_part %}{% else %}{% url 'inventory:dashboard' %}{% endif %}"
+             class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+
+    </div>
+  </section>
+
+</div>
+{% endblock %}

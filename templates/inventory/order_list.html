@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Orders — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  
+  <header class="page-header page-header-with-action">
+    <h1>Orders</h1>
+    <a href="{% url 'inventory:order_create' %}" class="btn btn-primary">+ New order</a>
+  </header>
+
+  {# ── Filter bar ──────────────────────────────────────────── #}
+  <section class="filter-bar">
+    <form
+      class="filter-form"
+      hx-get="{% url 'inventory:order_list' %}"
+      hx-target="#order-rows"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-indicator="#spinner"
+      hx-trigger="keyup changed delay:300ms from:input[name='query'],
+                  change from:find select[name='status'],
+                  change from:find select[name='user']">
+
+      <label class="filter-field filter-field-wide">
+        <span>Search</span>
+        <input type="search" name="query" value="{{ query }}"
+               placeholder="Asset tag, fixture, user…" autocomplete="off">
+      </label>
+
+      <label class="filter-field">
+        <span>Status</span>
+        <select name="status">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if value == status_filter %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>User</span>
+        <select name="user">
+          <option value="">All users</option>
+          {% for username in usernames %}
+            <option value="{{ username }}" {% if username == user_filter %}selected{% endif %}>
+              {{ username }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <noscript>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+      </noscript>
+    </form>
+
+    <span id="spinner" class="htmx-indicator spinner">Loading…</span>
+  </section>
+
+  {# ── Table ───────────────────────────────────────────────── #}
+  <section class="panel">
+    <div id="order-rows">
+      {% include "inventory/partials/order_rows.html" %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

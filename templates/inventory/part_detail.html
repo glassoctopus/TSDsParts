@@ -41,8 +41,70 @@
             <span>Max: <strong>{{ part.suggested_maximum_stock_amount }}</strong></span>
           {% endif %}
         </div>
-        <a href="{% url 'inventory:transaction_create' part.pk %}"
-           class="btn btn-primary">Record transaction</a>
+        <div class="order-prompt-wrap">
+          {% if open_orders_matching or open_orders_other %}
+            <div class="order-prompt">
+
+              {% if open_orders_matching %}
+                <p class="order-prompt-text">
+                  Open orders on fixtures that use this part:
+                </p>
+                <ul class="order-prompt-list">
+                  {% for order in open_orders_matching %}
+                    <li>
+                      <span>
+                        <strong>{{ order.fixture.brand.name }} {{ order.fixture.model_name }}</strong>
+                        (asset {{ order.asset_tag }}, opened {{ order.opened_at|date:"Y-m-d" }})
+                      </span>
+                      <a href="{% url 'inventory:transaction_create' part.pk %}?order={{ order.pk }}"
+                         class="btn btn-primary btn-small">Add to this order</a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              {% if open_orders_other %}
+                <p class="order-prompt-text {% if open_orders_matching %}order-prompt-other-label{% endif %}">
+                  {% if open_orders_matching %}
+                    Other open orders (this part is <em>not</em> registered for these fixtures):
+                  {% else %}
+                    You have open orders, but this part is <em>not</em> registered for any of their fixtures:
+                  {% endif %}
+                </p>
+                <ul class="order-prompt-list">
+                  {% for order in open_orders_other %}
+                    <li>
+                      <span>
+                        <strong>{{ order.fixture.brand.name }} {{ order.fixture.model_name }}</strong>
+                        (asset {{ order.asset_tag }}, opened {{ order.opened_at|date:"Y-m-d" }})
+                        <span class="order-warning">— part not registered for this fixture</span>
+                      </span>
+                      <a href="{% url 'inventory:transaction_create' part.pk %}?order={{ order.pk }}"
+                         class="btn btn-secondary btn-small">Add anyway</a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              <div class="order-prompt-actions">
+                <a href="{% url 'inventory:transaction_create' part.pk %}"
+                   class="btn btn-secondary">New transaction without order</a>
+              </div>
+
+            </div>
+          {% else %}
+            <div class="order-start-prompt">
+              <a href="{% url 'inventory:transaction_create' part.pk %}"
+                 class="btn btn-primary">Record one-off transaction (no order)</a>
+              <a href="{% url 'inventory:order_create' %}?from_part={{ part.pk }}"
+                 class="btn btn-secondary">Start an order for this transaction</a>
+            </div>
+            <p class="order-start-hint">
+              If this transaction is part of a job for a specific fixture, start an order
+              and attach the transaction to it.
+            </p>
+          {% endif %}
+        </div>
       </div>
 
       <dl class="identity-fields">
@@ -131,7 +193,7 @@
       <div class="panel">
         <header class="panel-header">
           <h2>Recent transactions</h2>
-          <a href="{% url 'inventory:transaction_list' %}?q={{ part.part_name|urlencode }}"
+          <a href="{% url 'inventory:transaction_list' %}?query={{ part.part_name|urlencode }}"
              class="panel-link">View all</a>
         </header>
         {% if recent_transactions %}
@@ -148,7 +210,7 @@
                   <td class="mono">{{ t.occurred_on|date:"Y-m-d H:i" }}</td>
                   <td>{{ t.user.username }}</td>
                   <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
-                    {% if t.deposit %}+{% else %}−{% endif %}{{ t.amount_received|default:t.amount_taken }}
+                    {% if t.deposit %}+{% else %}-{% endif %}{{ t.amount_received|default:t.amount_taken }}
                   </td>
                   <td class="num mono">{{ t.stock_before }} → {{ t.stock_after }}</td>
                   <td class="text-muted">

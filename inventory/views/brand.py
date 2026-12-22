@@ -18,7 +18,7 @@ def brand_list(request):
         .order_by("name")
     )
 
-    q = (request.GET.get("q") or "").strip()
+    q = (request.GET.get("query") or "").strip()
     if q:
         queryset = queryset.filter(name__icontains=q)
 
@@ -35,7 +35,7 @@ def brand_list(request):
         "page": page,
         "paginator": paginator,
         "pagination_target": "#brand-rows",
-        "q": q,
+        "query": q,
         "per_page": per_page,
         "per_page_options": [10, 25, 50, 100],
     }

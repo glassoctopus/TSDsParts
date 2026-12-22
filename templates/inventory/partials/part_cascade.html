@@ -1,0 +1,84 @@
+{# ── Brand ──────────────────────────────────────────────── #}
+<div class="filter-field">
+  <label for="id_brand"><span>Brand</span></label>
+  <div class="filter-field-row">
+    <select name="brand" id="id_brand"
+            hx-get="{% url 'inventory:fixture_options' %}"
+            hx-trigger="change"
+            hx-target="#id_fixture"
+            hx-swap="innerHTML"
+            hx-include="this"
+            onchange="var f=document.getElementById('id_fixture'); if(f){f.value='';} var p=document.getElementById('id_part'); if(p){p.value='';} var mc=document.getElementById('model-count'); if(mc){mc.textContent='';} var pc=document.getElementById('part-count'); if(pc){pc.textContent='';}">
+      <option value="">All brands</option>
+      {% for b in brands %}
+        <option value="{{ b.pk }}" {% if b.pk|stringformat:"s" == brand_id %}selected{% endif %}>
+          {{ b.name }}
+        </option>
+      {% endfor %}
+    </select>
+    <span id="brand-count" class="filter-count">
+      of {{ total_brands }} brand{{ total_brands|pluralize }} held at Pulse
+    </span>
+  </div>
+</div>
+
+{# ── Model ──────────────────────────────────────────────── #}
+<div class="filter-field">
+  <label for="id_fixture"><span>Model</span></label>
+  <div class="filter-field-row">
+    <select name="fixture" id="id_fixture"
+            hx-get="{% url 'inventory:part_options' %}"
+            hx-trigger="change"
+            hx-target="#id_part"
+            hx-swap="innerHTML"
+            hx-include="#id_brand"
+            onchange="var p=document.getElementById('id_part'); if(p){p.value='';} var pc=document.getElementById('part-count'); if(pc){pc.textContent='';}">
+      <option value="">All models</option>
+      {% for f in fixtures_for_brand %}
+        <option value="{{ f.pk }}" {% if f.pk|stringformat:"s" == fixture_id %}selected{% endif %}>
+          {{ f.model_name }}
+        </option>
+      {% endfor %}
+    </select>
+    <span id="model-count" class="filter-count">
+      {% if brand_id %}
+        of {{ total_models_for_brand }} model{{ total_models_for_brand|pluralize }}, also: {% for f in fixtures_for_brand %}{{ f.model_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      {% else %}
+        select a model from {{ total_models_in_inventory }} held in inventory
+      {% endif %}
+    </span>
+  </div>
+</div>
+
+{# ── Part ───────────────────────────────────────────────── #}
+<div class="filter-field">
+  <label for="id_part"><span>Part</span></label>
+  <div class="filter-field-row">
+    {% if part_select_mode == "transaction_form" %}
+      <select name="part" id="id_part"
+              hx-get="{% url 'inventory:part_pick_for_order' part_pick_order_pk %}"
+              hx-trigger="change"
+              hx-target="#transaction-form-container"
+              hx-swap="innerHTML"
+              hx-include="this">
+    {% else %}
+      <select name="part" id="id_part">
+    {% endif %}
+        <option value="">All parts</option>
+        {% for part in parts_for_fixture %}
+          <option value="{{ part.pk }}" {% if part.pk|stringformat:"s" == part_id %}selected{% endif %}>
+            {{ part.part_name }}
+          </option>
+        {% endfor %}
+      </select>
+    <span id="part-count" class="filter-count">
+      {% if selected_fixture %}
+        of {{ total_parts_for_fixture }} part type{{ total_parts_for_fixture|pluralize }} for {{ selected_fixture.brand.name }} {{ selected_fixture.model_name }}
+      {% elif brand_id %}
+        select a model to narrow down from our {{ total_parts_for_brand }} part type{{ total_parts_for_brand|pluralize }} of {{ selected_brand.name }} in stock
+      {% else %}
+        select a make and model to narrow down from our {{ total_parts_in_inventory }} part type{{ total_parts_in_inventory|pluralize }} in inventory
+      {% endif %}
+    </span>
+  </div>
+</div>

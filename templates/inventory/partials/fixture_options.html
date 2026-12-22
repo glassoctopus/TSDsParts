@@ -4,3 +4,19 @@
     {{ f.model_name }}
   </option>
 {% endfor %}
+
+<span id="model-count" hx-swap-oob="true" class="filter-count">
+  {% if brand %}
+    of {{ total_models_for_brand }} model{{ total_models_for_brand|pluralize }}, also: {% for f in fixtures %}{{ f.model_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  {% else %}
+    select a model from {{ total_models_in_inventory }} held in inventory
+  {% endif %}
+</span>
+
+<span id="part-count" hx-swap-oob="true" class="filter-count">
+  {% if brand %}
+    select a model to narrow down from our {{ total_parts_for_brand }} part type{{ total_parts_for_brand|pluralize }} of {{ brand.name }} in stock
+  {% else %}
+    select a make and model to narrow down from our {{ total_parts_in_inventory }} part type{{ total_parts_in_inventory|pluralize }} in inventory
+  {% endif %}
+</span>

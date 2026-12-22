@@ -20,7 +20,7 @@
           </td>
           <td>{{ t.user.username }}</td>
           <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
-            {% if t.deposit %}+{% else %}−{% endif %}{{ t.amount_received|default:t.amount_taken }}
+            {% if t.deposit %}+{% else %} {% endif %}{{ t.amount_received|default:t.amount_taken }}
           </td>
           <td class="num mono">{{ t.stock_before }} → {{ t.stock_after }}</td>
           <td class="text-muted">

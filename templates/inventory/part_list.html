@@ -21,43 +21,16 @@
       hx-trigger="keyup changed delay:300ms from:input[name='query'],
             change from:find select[name='brand'],
             change from:find select[name='fixture'],
+            change from:find select[name='part'],
             change from:find select[name='per_page']">
 
       <label class="filter-field filter-field-wide">
         <span>Search</span>
-        <input type="search" name="q" value="{{ q }}"
+        <input type="search" name="query" value="{{ query }}"
                placeholder="Part name, manufacturer #, QR…" autocomplete="off">
       </label>
 
-      <label class="filter-field">
-        <span>Brand</span>
-        <select name="brand" id="id_brand"
-                hx-get="{% url 'inventory:fixture_options' %}"
-                hx-trigger="change"
-                hx-target="#id_fixture"
-                hx-swap="innerHTML"
-                hx-include="this"
-                onchange="var f=document.getElementById('id_fixture'); if(f){f.value='';}">
-          <option value="">All brands</option>
-          {% for b in brands %}
-            <option value="{{ b.pk }}" {% if b.pk|stringformat:"s" == brand_id %}selected{% endif %}>
-              {{ b.name }}
-            </option>
-          {% endfor %}
-        </select>
-      </label>
-
-      <label class="filter-field">
-        <span>Model</span>
-        <select name="fixture" id="id_fixture">
-          <option value="">All models</option>
-          {% for f in fixtures_for_brand %}
-            <option value="{{ f.pk }}" {% if f.pk|stringformat:"s" == fixture_id %}selected{% endif %}>
-              {{ f.model_name }}
-            </option>
-          {% endfor %}
-        </select>
-      </label>
+      {% include "inventory/partials/part_cascade.html" %}
 
       <div class="filter-field filter-field-check">
         <span>&nbsp;</span>

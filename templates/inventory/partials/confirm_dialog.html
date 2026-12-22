@@ -1,0 +1,17 @@
+{# partials/confirm_dialog.html #}
+<div class="confirm-dialog-backdrop" x-data="{ open: true }" x-show="open" x-transition.opacity>
+  <div class="confirm-dialog" @click.outside="open = false">
+    <h3 class="confirm-dialog-title">{{ title }}</h3>
+    <div class="confirm-dialog-body">
+      {% include summary_template %}
+    </div>
+    <div class="confirm-dialog-actions">
+      <button type="button" class="btn btn-secondary" @click="open = false">{{ cancel_label|default:"Cancel" }}</button>
+      <button type="button" class="btn btn-primary"
+              hx-post="{{ confirm_hx_post }}"
+              hx-target="{{ confirm_hx_target }}"
+              hx-swap="innerHTML"
+              hx-include="{{ confirm_hx_include }}">{{ confirm_label|default:"Confirm" }}</button>
+    </div>
+  </div>
+</div>

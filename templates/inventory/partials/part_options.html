@@ -1,0 +1,16 @@
+<option value="">All parts</option>
+{% for p in parts %}
+  <option value="{{ p.pk }}" {% if p.pk|stringformat:"s" == selected_part_id %}selected{% endif %}>
+    {{ p.part_name }}
+  </option>
+{% endfor %}
+
+<span id="part-count" hx-swap-oob="true" class="filter-count">
+  {% if fixture %}
+    of {{ total_parts_for_fixture }} part type{{ total_parts_for_fixture|pluralize }} for {{ fixture.brand.name }} {{ fixture.model_name }}
+  {% elif brand %}
+    select a model to narrow down from our {{ total_parts_for_brand }} part type{{ total_parts_for_brand|pluralize }} of {{ brand.name }} in stock
+  {% else %}
+    select a make and model to narrow down from our {{ total_parts_in_inventory }} part type{{ total_parts_in_inventory|pluralize }} in inventory
+  {% endif %}
+</span>

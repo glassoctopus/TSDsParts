@@ -1,0 +1,17 @@
+{% if order %}
+  <a href="{% url 'inventory:transaction_create' item.pk %}?order={{ order.pk }}"
+     hx-get="{% url 'inventory:transaction_create' item.pk %}?order={{ order.pk }}"
+     hx-target="#transaction-form-container"
+     hx-swap="innerHTML"
+     class="results-list-link">
+{% else %}
+  <a href="{% url 'inventory:part_detail' item.pk %}" class="results-list-link">
+{% endif %}
+    <span class="results-list-name">{{ item.part_name }}</span>
+    {% if item.manufacturer_part_number %}
+      <span class="results-list-meta mono">{{ item.manufacturer_part_number }}</span>
+    {% endif %}
+    <span class="results-list-stock {% if item.amount_in_stock == 0 %}text-err{% endif %}">
+      {{ item.amount_in_stock }} in stock
+    </span>
+  </a>

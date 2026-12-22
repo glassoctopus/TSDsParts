@@ -9,6 +9,7 @@ class TransactionForm(forms.ModelForm):
     # field is appropriate based on `deposit`.
     amount = forms.IntegerField(min_value=1, required=False,
                                 widget=forms.NumberInput(attrs={"min": 1}))
+    new_distributor_name = forms.CharField(required=False)
 
     class Meta:
         model = Transaction
@@ -37,6 +38,8 @@ class TransactionForm(forms.ModelForm):
         # Optional inventory-check override
         self.fields["inventory_check"].required = False
         self.fields["inventory_amount_overwrite"].required = False
+        # New distributor name (not a model field — the view handles it)
+        self.fields["new_distributor_name"].required = False
 
     def clean(self):
         cleaned = super().clean()
@@ -53,7 +56,14 @@ class TransactionForm(forms.ModelForm):
 
         # Deposits require a distributor — parts come in from a supplier.
         if deposit and not distributor:
-            self.add_error("distributor", "A deposit requires a distributor.")
+            # Unless the operator is adding a new distributor by name
+            new_name = cleaned.get("new_distributor_name")
+            if not new_name:
+                self.add_error("distributor", "A deposit requires a distributor.")
+
+        # Withdraw never carries a distributor.
+        if not deposit:
+            cleaned["distributor"] = None
 
         if amount is not None:
             if deposit:

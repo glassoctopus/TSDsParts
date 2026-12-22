@@ -14,3 +14,10 @@
     select a make and model to narrow down from our {{ total_parts_in_inventory }} part type{{ total_parts_in_inventory|pluralize }} in inventory
   {% endif %}
 </span>
+
+{# OOB — the results list — the fixture's parts — only when a fixture is set #}
+{% if fixture %}
+  <div id="results-list" hx-swap-oob="innerHTML">
+    {% include "inventory/partials/results_list.html" with items=parts limit=13 item_template="inventory/partials/part_result_item.html" empty_message="No parts for this fixture." %}
+  </div>
+{% endif %}

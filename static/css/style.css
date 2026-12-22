@@ -378,6 +378,108 @@ a:hover {
 
 .spinner { font-size: 15px; color: var(--muted, #6b7280); }
 
+/* ── Transaction Misc ─────────────────────────────────────── */
+/* ── Transaction form — uniform layout ───────────────────── */
+.transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.transaction-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.transaction-form input[type="number"],
+.transaction-form input[type="text"],
+.transaction-form select {
+  font-size: 17px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+.transaction-form input[type="number"]:focus,
+.transaction-form input[type="text"]:focus,
+.transaction-form select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.transaction-form > div[x-show] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.transaction-toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.transaction-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 18px;
+  font-weight: 600;
+  min-height: 48px;
+  border-radius: var(--radius);
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.transaction-toggle-button.is-deposit {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+.transaction-toggle-button.is-withdraw {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.transaction-toggle-button:hover {
+  filter: brightness(0.97);
+}
+.transaction-actions .btn {
+  border-radius: var(--radius);
+  padding: 10px 20px;
+  font-size: 18px;
+  font-weight: 600;
+  min-height: 48px;
+}
+
+.btn-ok {
+  background: var(--ok);
+  color: white;
+}
+.btn-ok:hover {
+  filter: brightness(1.08);
+}
+.btn-warn {
+  background: var(--warn);
+  color: white;
+}
+.btn-warn:hover {
+  filter: brightness(1.08);
+}
+
 /* ── Pagination ─────────────────────────────────────────── */
 .pagination {
   display: flex;

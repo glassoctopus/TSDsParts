@@ -20,3 +20,10 @@
     select a make and model to narrow down from our {{ total_parts_in_inventory }} part type{{ total_parts_in_inventory|pluralize }} in inventory
   {% endif %}
 </span>
+
+{# OOB — the results list — the brand's parts — only when a brand is set #}
+{% if brand %}
+  <div id="results-list" hx-swap-oob="innerHTML">
+    {% include "inventory/partials/results_list.html" with items=brand_parts limit=13 item_template="inventory/partials/part_result_item.html" empty_message="No parts for this brand." %}
+  </div>
+{% endif %}

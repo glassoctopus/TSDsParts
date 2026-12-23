@@ -33,7 +33,7 @@ def part_autocomplete(request):
                 | Q(manufacturer_part_number__icontains=query)
                 | Q(internal_part_name__icontains=query)
             )
-            .order_by("part_name")[:10]   # cap at 10 suggestions
+            .order_by("part_name")
         )
 
     return render(
@@ -207,6 +207,7 @@ def part_list(request):
         "per_page": per_page,
         "per_page_options": [10, 25, 50, 100],
         "brands": brands,
+        "brand_parts": brand_parts,
         "selected_brand": selected_brand,
         "fixtures_for_brand": fixtures_for_brand,
         "selected_fixture": selected_fixture,
@@ -238,6 +239,7 @@ def fixture_options(request):
     fixtures = Fixture.objects.none()
     total_models_for_brand = None
     total_parts_for_brand = None
+    brand_parts = Part.objects.none()
 
     if brand_id:
         brand = Brand.objects.filter(pk=brand_id).first()
@@ -248,12 +250,13 @@ def fixture_options(request):
                 .order_by("model_name")
             )
             total_models_for_brand = fixtures.count()
-            total_parts_for_brand = (
+            brand_parts = (
                 Part.objects
                 .filter(used_on_fixtures__brand_id=brand.pk)
                 .distinct()
-                .count()
+                .order_by("part_name")
             )
+            total_parts_for_brand = brand_parts.count()
 
     return render(
         request,
@@ -266,9 +269,9 @@ def fixture_options(request):
             "total_models_in_inventory": total_models_in_inventory,
             "total_parts_for_brand": total_parts_for_brand,
             "total_parts_in_inventory": total_parts_in_inventory,
+            "brand_parts": brand_parts,
         },
     )
-
 
 # ── Cascade endpoint: parts for a fixture ───────────────────────
 @login_required

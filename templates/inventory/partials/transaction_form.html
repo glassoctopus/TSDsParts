@@ -21,15 +21,22 @@
 
 <div class="transaction-form-wrap"
      x-data="{
-       deposit: {{ form.deposit.value|yesno:'true,false'|default:'false' }},
-       inventoryCheck: {{ form.inventory_check.value|yesno:'true,false'|default:'false' }}
+       deposit: '{{ form.deposit.value|yesno:'true,false'|default:'false' }}'
      }">
 
   {% if success %}
-    <div class="transaction-success">✓ Transaction recorded. Stock: {{ part.amount_in_stock }}</div>
+    <div class="transaction-success">
+      ✓ Last transaction by <strong>{{ user.profile.name|default:user.username }}</strong>
+      recorded — they
+      {% if success_deposit %}increased{% else %}decreased{% endif %}
+      <strong>{{ part.part_name }}</strong>
+      by <strong>{{ success_amount }}</strong>
+      for a new total of <strong>{{ part.amount_in_stock }}</strong> in inventory.
+    </div>
   {% endif %}
 
-  <form hx-post="{% url 'inventory:transaction_create' part.pk %}"
+  <form id="transaction-form"
+        hx-post="{% url 'inventory:transaction_create' part.pk %}"
         hx-target="#transaction-form-container"
         hx-swap="innerHTML"
         class="transaction-form">
@@ -39,50 +46,48 @@
     <input type="hidden" name="order" value="{{ order.pk|default:'' }}">
 
     <div class="transaction-toggle">
-      <label>
-        <input type="radio" name="deposit" value="true" x-model="deposit"
-               {% if form.deposit.value %}checked{% endif %}>
-        <span>Deposit (+)</span>
-      </label>
-      <label>
-        <input type="radio" name="deposit" value="false" x-model="deposit"
-               {% if not form.deposit.value %}checked{% endif %}>
-        <span>Withdraw (−)</span>
-      </label>
+      <button type="button"
+              class="transaction-toggle-button"
+              x-bind:class="deposit === 'true' ? 'is-deposit' : 'is-withdraw'"
+              @click="deposit = deposit === 'true' ? 'false' : 'true'">
+        <span x-show="deposit === 'true'">Deposit (+)</span>
+        <span x-show="deposit !== 'true'">Withdraw (−)</span>
+      </button>
+      <input type="hidden" name="deposit" x-bind:value="deposit">
+
+      <span class="transaction-toggle-hint"
+            x-bind:class="deposit === 'true' ? 'is-deposit' : 'is-withdraw'">
+        <span x-show="deposit === 'true'">← press this to change to a withdrawal</span>
+        <span x-show="deposit !== 'true'">← press this to change to a deposit</span>
+      </span>
     </div>
 
     <label>Amount
-      <input type="number" name="amount" min="1" x-bind:required="!inventoryCheck"
+      <input type="number" name="amount" min="1" required
              value="{{ form.amount.value|default:'' }}"
              class="transaction-amount">
     </label>
     {{ form.amount.errors }}
 
-    <label>Distributor (optional)
-      <select name="distributor">
-        <option value="">— None —</option>
-        {% for distributor in form.fields.distributor.queryset %}
-          <option value="{{ distributor.pk }}"
-                  {% if form.distributor.value == distributor.pk|stringformat:"s" %}selected{% endif %}>
-            {{ distributor.name }}
-          </option>
-        {% endfor %}
-      </select>
-    </label>
-    {{ form.distributor.errors }}
-
-    <label class="transaction-check">
-      <input type="checkbox" name="inventory_check" x-model="inventoryCheck"
-             {% if form.inventory_check.value %}checked{% endif %}>
-      Inventory check (overwrite stock)
-    </label>
-
-    <div x-show="inventoryCheck" class="transaction-overwrite">
-      <label>Overwrite stock to
-        <input type="number" name="inventory_amount_overwrite" min="0"
-               value="{{ form.inventory_amount_overwrite.value|default:'' }}">
+    <div x-show="deposit === 'true'">
+      <label>Distributor
+        <select name="distributor">
+          <option value="">— None —</option>
+          {% for distributor in form.fields.distributor.queryset %}
+            <option value="{{ distributor.pk }}"
+                    {% if form.distributor.value == distributor.pk|stringformat:"s" %}selected{% endif %}>
+              {{ distributor.name }}
+            </option>
+          {% endfor %}
+        </select>
       </label>
-      {{ form.inventory_amount_overwrite.errors }}
+      {{ form.distributor.errors }}
+
+      <label>Or add a new distributor
+        <input type="text" name="new_distributor_name"
+               placeholder="New distributor name"
+               value="{{ form.new_distributor_name.value|default:'' }}">
+      </label>
     </div>
 
     {{ form.non_field_errors }}
@@ -91,11 +96,11 @@
       <button type="button"
               class="btn"
               x-bind:class="deposit === 'true' ? 'btn-ok' : 'btn-warn'"
-              x-text="deposit === 'true' ? 'Record deposit' : 'Record withdrawal'"
+              x-text="deposit === 'true' ? 'Initiate Deposit' : 'Initiate Withdraw'"
               hx-get="{% url 'inventory:transaction_confirm' part.pk %}"
               hx-target="#confirmation-container"
               hx-swap="innerHTML"
-              hx-include="closest form">Record</button>
+              hx-include="closest form">Initiate</button>
       {% if modal %}
         <button type="button" class="btn btn-secondary"
                 @click="$dispatch('close-transaction-modal')">Cancel</button>

@@ -60,6 +60,16 @@ def transaction_create(request, part_pk):
             transaction.order = order
             transaction.stock_before = part.amount_in_stock
 
+            # New distributor override — if the operator typed a new name,
+            # create it (or reuse an existing one) and use that instead of the
+            # select's choice.
+            new_distributor_name = (request.POST.get("new_distributor_name") or "").strip()
+            if new_distributor_name:
+                distributor, _ = Distributor.objects.get_or_create(
+                    name=new_distributor_name,
+                )
+                transaction.distributor = distributor
+
             if transaction.inventory_check and transaction.inventory_amount_overwrite is not None:
                 transaction.stock_after = transaction.inventory_amount_overwrite
             else:
@@ -80,6 +90,8 @@ def transaction_create(request, part_pk):
                 .order_by("-occurred_on")[:20]
             )
 
+            success_amount = transaction.amount_received or abs(transaction.amount_taken or 0)
+
             if is_htmx:
                 form = TransactionForm()
                 return render(request, "inventory/partials/transaction_form.html", {
@@ -87,6 +99,8 @@ def transaction_create(request, part_pk):
                     "part": part,
                     "order": order,
                     "success": True,
+                    "success_deposit": transaction.deposit,
+                    "success_amount": success_amount,
                     "modal": False,
                     "part_fixtures": part_fixtures,
                     "same_brand_model_fixture": same_brand_model_fixture,

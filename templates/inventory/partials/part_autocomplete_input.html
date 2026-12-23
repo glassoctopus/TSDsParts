@@ -9,8 +9,8 @@
            hx-get="{% url 'inventory:part_autocomplete' %}{% if order %}?order={{ order.pk }}{% endif %}"
            hx-trigger="keyup changed delay:300ms, input changed"
            hx-sync="this:replace"
-           hx-target="next .autocomplete-suggestions"
+           hx-target="#results-list"
            hx-swap="innerHTML">
-    <div class="autocomplete-suggestions"></div>
+    <div id="results-list" class="autocomplete-suggestions"></div>
   </div>
 </div>

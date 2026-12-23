@@ -1,15 +1,18 @@
+{# results_list.html — with the panel wrapper #}
 {% with limit_str=limit|stringformat:"s" %}
   {% with slice_arg=":"|add:limit_str %}
-    {% if items %}
-      <ul class="results-list">
-        {% for item in items|slice:slice_arg %}
-          <li class="results-list-item">
-            {% include item_template %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="results-list-empty">{{ empty_message|default:"No results." }}</p>
-    {% endif %}
+    <div class="results-list-panel">
+      {% if items %}
+        <ul class="results-list">
+          {% for item in items|slice:slice_arg %}
+            <li class="results-list-item">
+              {% include item_template %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="results-list-empty">{{ empty_message|default:"No results." }}</p>
+      {% endif %}
+    </div>
   {% endwith %}
 {% endwith %}

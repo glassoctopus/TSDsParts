@@ -18,6 +18,21 @@
             {% endif %}
         </div>
 
+        <div>
+            <button type="button"
+                    class="nav-theme-toggle"
+                    x-data="{ dark: document.documentElement.getAttribute('data-theme') === 'dark' }"
+                    @click="
+                        dark = !dark;
+                        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+                        localStorage.setItem('theme', dark ? 'dark' : 'light');
+                    "
+                    :title="dark ? 'Switch to light mode' : 'Switch to dark mode'">
+                <span x-show="dark">☀</span>
+                <span x-show="!dark">☾</span>
+            </button>
+        </div>
+
         <div class="nav-user">
             <span class="nav-user-name">
                 {{ request.user.profile.name|default:request.user.username }}

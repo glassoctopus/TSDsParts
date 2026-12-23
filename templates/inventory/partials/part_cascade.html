@@ -54,31 +54,21 @@
 <div class="filter-field">
   <label for="id_part"><span>Part</span></label>
   <div class="filter-field-row">
-    {% if part_select_mode == "transaction_form" %}
-      <select name="part" id="id_part"
-              hx-get="{% url 'inventory:part_pick_for_order' part_pick_order_pk %}"
-              hx-trigger="change"
-              hx-target="#transaction-form-container"
-              hx-swap="innerHTML"
-              hx-include="this">
-    {% else %}
-      <select name="part" id="id_part">
-    {% endif %}
-        <option value="">All parts</option>
-        {% for part in parts_for_fixture %}
-          <option value="{{ part.pk }}" {% if part.pk|stringformat:"s" == part_id %}selected{% endif %}>
-            {{ part.part_name }}
-          </option>
-        {% endfor %}
-      </select>
+    <select name="part" id="id_part"{% if part_pick_url %}
+            hx-get="{{ part_pick_url }}"
+            hx-trigger="change"
+            hx-target="{{ part_pick_target|default:'#part-rows' }}"
+            hx-swap="innerHTML"
+            hx-include="this"{% endif %}>
+      <option value="">All parts</option>
+      {% for part in parts_for_fixture %}
+        <option value="{{ part.pk }}" {% if part.pk|stringformat:"s" == part_id %}selected{% endif %}>
+          {{ part.part_name }}
+        </option>
+      {% endfor %}
+    </select>
     <span id="part-count" class="filter-count">
-      {% if selected_fixture %}
-        of {{ total_parts_for_fixture }} part type{{ total_parts_for_fixture|pluralize }} for {{ selected_fixture.brand.name }} {{ selected_fixture.model_name }}
-      {% elif brand_id %}
-        select a model to narrow down from our {{ total_parts_for_brand }} part type{{ total_parts_for_brand|pluralize }} of {{ selected_brand.name }} in stock
-      {% else %}
-        select a make and model to narrow down from our {{ total_parts_in_inventory }} part type{{ total_parts_in_inventory|pluralize }} in inventory
-      {% endif %}
+      ...
     </span>
   </div>
 </div>

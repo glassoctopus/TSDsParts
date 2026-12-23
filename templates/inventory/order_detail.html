@@ -39,18 +39,25 @@
       <h2>Add a transaction to this order</h2>
     </header>
     <div class="panel-body order-add-transaction">
+      <div class="part-lookup">
 
-        <div class="order-cascade">
-        {% include "inventory/partials/part_cascade.html" with part_select_mode="transaction_form" part_pick_order_pk=order.pk %}
+        <div class="part-lookup-cascade">
+          {% url 'inventory:part_pick_for_order' order.pk as part_pick_url %}
+          {% include "inventory/partials/part_cascade.html" with part_pick_url=part_pick_url part_pick_target="#transaction-form-container" part_cascade_order_pk=order.pk %}
         </div>
 
-        {% include "inventory/partials/part_autocomplete_input.html" with autocomplete_label="Or type a part name:" %}
+        <div class="part-lookup-search">
+          {% include "inventory/partials/part_autocomplete_input.html" with autocomplete_label="Or type a part name:" autocomplete_panel=True autocomplete_initial_message="Pick a fixture in the cascade, or type a part name, #, or keywords to search." %}
+        </div>
 
+      </div>
     </div>
   </section>
 
-  {# ── Inline transaction form (populated by HTMX on part pick) ── #}
-  <div id="transaction-form-container"></div>
+  {# ── Record transaction — centered, capped panel (form loads here) ── #}
+  <section class="panel transaction-page-panel">
+    <div class="panel-body" id="transaction-form-container"></div>
+  </section>
 
   {# ── Parts withdrawn summary ─────────────────────────────── #}
   <section class="panel" id="order-withdrawal-summary">

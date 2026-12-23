@@ -17,7 +17,7 @@ def part_autocomplete(request):
     if order_pk:
         order = (
             Order.objects
-            .filter(pk=order_pk, user=request.user, status=Order.Status.OPEN)
+            .filter(pk=order_pk, status=Order.Status.OPEN)
             .first()
         )
 
@@ -207,7 +207,7 @@ def part_list(request):
         "per_page": per_page,
         "per_page_options": [10, 25, 50, 100],
         "brands": brands,
-        "brand_parts": brand_parts,
+        # "brand_parts": brand_parts,
         "selected_brand": selected_brand,
         "fixtures_for_brand": fixtures_for_brand,
         "selected_fixture": selected_fixture,
@@ -240,6 +240,11 @@ def fixture_options(request):
     total_models_for_brand = None
     total_parts_for_brand = None
     brand_parts = Part.objects.none()
+    
+    order_pk = (request.GET.get("order") or "").strip()
+    order = None
+    if order_pk:
+        order = Order.objects.filter(pk=order_pk, status=Order.Status.OPEN).first()
 
     if brand_id:
         brand = Brand.objects.filter(pk=brand_id).first()
@@ -265,6 +270,7 @@ def fixture_options(request):
             "fixtures": fixtures,
             "selected_fixture_id": request.GET.get("selected") or "",
             "brand": brand,
+            "order": order,
             "total_models_for_brand": total_models_for_brand,
             "total_models_in_inventory": total_models_in_inventory,
             "total_parts_for_brand": total_parts_for_brand,
@@ -287,6 +293,11 @@ def part_options(request):
     parts = Part.objects.none()
     total_parts_for_fixture = None
     total_parts_for_brand = None
+    
+    order_pk = (request.GET.get("order") or "").strip()
+    order = None
+    if order_pk:
+        order = Order.objects.filter(pk=order_pk, status=Order.Status.OPEN).first()
 
     if fixture_id:
         fixture = (
@@ -319,10 +330,11 @@ def part_options(request):
         request,
         "inventory/partials/part_options.html",
         {
-            "parts": parts,
-            "selected_part_id": request.GET.get("selected") or "",
-            "fixture": fixture,
             "brand": brand,
+            "fixture": fixture,
+            "parts": parts,
+            "selected_part_id": request.GET.get("selected") or "",     
+            "order": order,
             "total_parts_for_fixture": total_parts_for_fixture,
             "total_parts_for_brand": total_parts_for_brand,
             "total_parts_in_inventory": total_parts_in_inventory,

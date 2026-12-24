@@ -4,7 +4,7 @@ from .views.auth import login_qr, login_credentials, logout_view
 from .views.dashboard import dashboard
 from .views.brand import brand_detail, brand_list
 from .views.fixture import fixture_detail, fixture_list
-from .views.part import part_detail, part_list, part_options, part_autocomplete, fixture_options
+from .views.part import part_autocomplete, part_create, part_detail, part_list, part_options, fixture_options, part_update
 from .views.order import order_create, order_detail, order_list, part_pick_for_order
 from .views.scan import scan
 from .views.transaction import transaction_create, transaction_list, transaction_confirm
@@ -31,11 +31,13 @@ urlpatterns = [
     path("fixtures/<int:pk>/", fixture_detail, name="fixture_detail"),
     
     path("parts/", part_list, name="part_list"),
+    path("parts/autocomplete/", part_autocomplete, name="part_autocomplete"),
+    path("parts/new/", part_create, name="part_create"),
     path("parts/options/", part_options, name="part_options"),
     path("parts/<int:pk>/", part_detail, name="part_detail"),
+    path("parts/<int:pk>/edit/", part_update, name="part_update"),
     path("parts/<int:part_pk>/transaction/", transaction_create, name="transaction_create"),
     path("parts/<int:part_pk>/transaction/confirm/", transaction_confirm, name="transaction_confirm"),
-    path("parts/autocomplete/", part_autocomplete, name="part_autocomplete"),
     
     path("orders/", order_list, name="order_list"),
     path("orders/new/", order_create, name="order_create"),

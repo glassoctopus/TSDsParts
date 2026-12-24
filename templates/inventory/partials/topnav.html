@@ -14,7 +14,11 @@
             <a href="{% url 'inventory:transaction_list' %}"
                class="nav-link {% if active_nav == 'transactions' %}nav-link-active{% endif %}">Transactions</a>
             {% if request.user.is_staff %}
-                <a href="/admin/" class="nav-link nav-link-admin">Admin</a>
+               <button type="button"
+                    class="nav-manager-toggle"
+                    x-data="{ managerOpen: true }"
+                    @click="managerOpen = !managerOpen; $dispatch('toggle-manager-bar')"
+                    x-text="managerOpen ? 'It\'s Fine' : 'Fix Something'">Manager</button>
             {% endif %}
         </div>
 
@@ -44,3 +48,21 @@
         </div>
     {% endif %}
 </nav>
+{# ── Manager row — second nav, only for manager / staff / superuser ── #}
+{% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
+  <nav class="topnav-manager"
+        x-data="{ open: true }"
+        @toggle-manager-bar.window="open = !open"
+        x-show="open"
+        x-transition.opacity>
+    <span class="nav-manager-label">Manager</span>
+    <div class="nav-links-manager">
+      <a href="{% url 'inventory:part_list' %}" class="nav-link-manager" {% if active_nav == 'parts' %}nav-link-manager-active{% endif %}>Part add/edit</a>
+      <a href="{% url 'inventory:fixture_list' %}" class="nav-link-manager" {% if active_nav == 'fixtures' %}nav-link-manager-active{% endif %}>Fixtures</a>
+      <a href="{% url 'inventory:brand_list' %}" class="nav-link-manager" {% if active_nav == 'brands' %}nav-link-manager-active{% endif %}>Brands</a>
+      <a href="{% url 'inventory:transaction_list' %}" class="nav-link-manager" {% if active_nav == 'transactions' %}nav-link-manager-active{% endif %}>Transactions</a>
+      <a href="{% url 'inventory:order_list' %}" class="nav-link-manager" {% if active_nav == 'orders' %}nav-link-manager-active{% endif %}>Orders</a>
+      <a href="/admin/" class="nav-link nav-link-admin">Admin</a>
+    </div>
+  </nav>
+{% endif %}

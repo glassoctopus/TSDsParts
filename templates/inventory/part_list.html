@@ -6,13 +6,16 @@
 {% block content %}
 <div class="dashboard">
 
-  <header class="page-header">
+   <header class="page-header">
     <h1>Parts</h1>
+    {% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
+      <a href="{% url 'inventory:part_create' %}" class="btn btn-primary">+ New part</a>
+    {% endif %}
   </header>
 
   {# ── Filter bar ──────────────────────────────────────────── #}
   <section class="filter-bar">
-    <form
+    <form class="filter-form"
       hx-get="{% url 'inventory:part_list' %}"
       hx-target="#part-rows"
       hx-swap="innerHTML"
@@ -27,13 +30,13 @@
       {# ── Add a transaction: cascade + autocomplete ─────────── #}
     <section class="panel">
       <header class="panel-header">
-        <h2>Search for a part by Make/Model or Typing it's name</h2>
+        <h2>Search for a part by Make/Model or typing it's name</h2>
       </header>
       <div class="panel-body order-add-transaction">
         <div class="part-lookup">
 
           <div class="part-lookup-cascade">
-            {% include "inventory/partials/part_cascade.html" with part_select_mode="transaction_form" part_pick_order_pk=order.pk %}
+            {% include "inventory/partials/part_cascade.html" %}
           </div>
 
           <div class="part-lookup-search">
@@ -55,7 +58,7 @@
 
       <label class="filter-field filter-field-narrow">
         <span>Per page</span>
-        <select name="per_page">
+        <select name="per_page" class="per-page-select" >
           {% for n in per_page_options %}
             <option value="{{ n }}" {% if n == per_page %}selected{% endif %}>{{ n }}</option>
           {% endfor %}

@@ -7,12 +7,11 @@ from django.db import transaction
 from django.db.models.signals import post_save
 from django.utils import timezone
 
-from inventory.models import Fixture, Order, Part, Transaction
+from inventory.models import Fixture, Order, Transaction
 from inventory import signals as inventory_signals
 
-
 class Command(BaseCommand):
-    help = "Seed 5–10 orders (open + closed) with withdrawal transactions."
+    help = "Seed 5-10 orders with withdrawals of parts that the fixture uses."
 
     def add_arguments(self, parser):
         parser.add_argument("--min-orders", type=int, default=5)
@@ -36,9 +35,8 @@ class Command(BaseCommand):
             return
 
         fixtures = list(Fixture.objects.all())
-        parts = list(Part.objects.all())
-        if not fixtures or not parts:
-            self.stderr.write("Missing fixtures or parts. Run prior seeds.")
+        if not fixtures:
+            self.stderr.write("No fixtures.")
             return
 
         now = timezone.now()
@@ -48,6 +46,13 @@ class Command(BaseCommand):
             for index in range(number_of_orders):
                 user = random.choice(techs)
                 fixture = random.choice(fixtures)
+
+                fixture_links = list(
+                    fixture.part_links.select_related("part")
+                )
+                if not fixture_links:
+                    continue
+
                 asset_tag = f"AT-{random.randint(1000, 9999)}"
                 opened_at = now - timedelta(days=random.randint(0, 20))
                 is_closed = random.random() < 0.4
@@ -62,18 +67,20 @@ class Command(BaseCommand):
                         opened_at + timedelta(hours=random.randint(2, 72))
                         if is_closed else None
                     ),
-                    notes=f"Seeded order #{index + 1}.",
+                    notes=f"Seeded order #{index + 1} on {fixture}.",
                 )
 
-                part_count = random.randint(1, 4)
-                for part in random.sample(parts, k=part_count):
-                    quantity = random.randint(1, 3)
+                number_of_parts = min(random.randint(1, 3), len(fixture_links))
+                for link in random.sample(fixture_links, k=number_of_parts):
+                    part = link.part
+                    quantity = link.quantity_per_fixture
                     stock_before = part.amount_in_stock
                     stock_after = stock_before - quantity
                     if stock_after < 0:
                         continue
                     part.amount_in_stock = stock_after
                     part.save(update_fields=["amount_in_stock"])
+
                     Transaction.objects.create(
                         part=part,
                         user=user,

@@ -13,6 +13,10 @@
     {% if part.manufacturer_part_number %}
       <p class="part-mpn mono">{{ part.manufacturer_part_number }}</p>
     {% endif %}
+    {% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
+      <a href="{% url 'inventory:part_update' part.pk %}"
+         class="btn btn-secondary btn-small part-detail-edit">Edit part</a>
+    {% endif %}
   </header>
 
   {# ── Top section: image + core identity ──────────────────── #}

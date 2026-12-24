@@ -15,6 +15,7 @@ def brand_list(request):
         .annotate(
             fixture_count=Count("fixtures", distinct=True),
         )
+        .prefetch_related("fixtures")
         .order_by("name")
     )
 

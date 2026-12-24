@@ -1,10 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import F, Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 
+from ..forms import PartForm, PartFixtureLinkFormSet
 from ..models import Brand, Fixture, Order, Part
-
 
 # ── autocomplete ────────────────────────────────────────────────
 @login_required
@@ -41,6 +41,69 @@ def part_autocomplete(request):
         "inventory/partials/part_autocomplete.html",
         {"parts": parts, "query": query, "order": order},
     )
+
+def _is_manager(user):
+    """True if the user is a shop manager, staff, or superuser."""
+    if user.is_superuser or user.is_staff:
+        return True
+    profile = getattr(user, "profile", None)
+    return bool(profile and profile.manager)
+
+
+# ── Create ──────────────────────────────────────────────────────
+@login_required
+def part_create(request):
+    """Create a new part — manager only."""
+    if not _is_manager(request.user):
+        raise PermissionDenied
+
+    if request.method == "POST":
+        form = PartForm(request.POST, request.FILES)
+        formset = PartFixtureLinkFormSet(request.POST)
+        if form.is_valid() and formset.is_valid():
+            part = form.save()
+            formset.instance = part        # bind the formset to the saved part
+            formset.save()
+            return redirect("inventory:part_detail", pk=part.pk)
+    else:
+        form = PartForm()
+        formset = PartFixtureLinkFormSet()
+
+    return render(request, "inventory/part_form.html", {
+        "form": form,
+        "formset": formset,
+        "is_create": True,
+        "active_nav": "parts",
+    })
+
+
+# ── Update ──────────────────────────────────────────────────────
+@login_required
+def part_update(request, pk):
+    """Update an existing part — manager only."""
+    if not _is_manager(request.user):
+        raise PermissionDenied
+
+    part = get_object_or_404(Part, pk=pk)
+
+    if request.method == "POST":
+        form = PartForm(request.POST, request.FILES, instance=part)
+        formset = PartFixtureLinkFormSet(request.POST, instance=part) 
+        if form.is_valid():
+            part = form.save()
+            formset.save()
+            return redirect("inventory:part_detail", pk=part.pk)
+    else:
+        form = PartForm(instance=part)
+        formset = PartFixtureLinkFormSet(instance=part)  
+
+    return render(request, "inventory/part_form.html", {
+        "form": form,
+        "formset": formset,  
+        "part": part,
+        "is_create": False,
+        "active_nav": "parts",
+    })
 
 # ── Detail ──────────────────────────────────────────────────────
 @login_required

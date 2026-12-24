@@ -11,8 +11,8 @@ class UserProfile(models.Model):
     bio = models.TextField(default="", blank=True)
     image = models.ImageField(upload_to="users/", blank=True, null=True)
     
-    barcode = models.CharField(max_length=128, unique=True, null=True, blank=True)
-    passcode = models.CharField(max_length=13, blank=True)
+    qr_code = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    passcode = models.CharField(max_length=256, blank=True)
     
     def set_passcode(self, raw):
         self.passcode = make_password(raw)

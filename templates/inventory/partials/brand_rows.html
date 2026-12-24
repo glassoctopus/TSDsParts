@@ -2,19 +2,29 @@
   <table class="table">
     <thead>
       <tr>
+        <th class="num" style="text-align: center;">Count</th>
         <th>Brand</th>
-        <th class="num">Fixtures</th>
+        <th>Fixtures with available parts</th>
       </tr>
     </thead>
     <tbody>
       {% for brand in page.object_list %}
         <tr>
+          <td class="num brand-count-cell" style="text-align: center;">
+            <span class="brand-count-number">{{ brand.fixture_count }}</span>
+          </td>
           <td>
             <a href="{% url 'inventory:brand_detail' brand.pk %}" class="part-link">
               {{ brand.name }}
             </a>
           </td>
-          <td class="num">{{ brand.fixture_count }}</td>
+          <td>
+            {% for fixture in brand.fixtures.all %}
+              {{ fixture.model_name }}{% if not forloop.last %}, {% endif %}
+            {% empty %}
+              <span class="text-muted">—</span>
+            {% endfor %}
+          </td>
         </tr>
       {% endfor %}
     </tbody>
@@ -23,7 +33,7 @@
   {% include "inventory/partials/_pagination.html" %}
 {% else %}
   <p class="empty-state">
-    {% if q %}
+    {% if query %}
       No brands match that search.
     {% else %}
       No brands yet.

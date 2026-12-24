@@ -91,7 +91,7 @@ a:hover {
 .mono { font-family: var(--font-mono); font-size: 15px; }
 
 
-/* ── 3. Layout — dashboard, part-detail, filter bar ────────── */
+/* ── 3. Layout — dashboard, part-detail, filter bar, Brand list ────────── */
 
 .dashboard {
   max-width: 1800px;
@@ -138,6 +138,17 @@ a:hover {
   justify-content: center;
   color: var(--muted);
   font-size: 16px;
+}
+
+/* Brand list — count emphasis */
+.brand-count-cell {
+  padding-right: 32px;
+}
+.brand-count-number {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
 }
 
 /* Part lookup — cascade + autocomplete/results composition */
@@ -205,6 +216,9 @@ a:hover {
   flex-wrap: wrap;
   flex: 1;
 }
+.filter-form > .panel {
+  flex-basis: 100%;
+}
 .filter-field {
   display: flex;
   flex-direction: column;
@@ -237,7 +251,9 @@ a:hover {
   color: var(--muted);
   white-space: nowrap;
 }
-
+.filter-field select.per-page-select {
+  max-width: 113px;
+}
 
 /* ── 4. Panels, tables, badges, pagination ─────────────────── */
 
@@ -442,6 +458,132 @@ a:hover {
 .order-create-form textarea { min-height: 80px; resize: vertical; }
 .order-create-actions { display: flex; gap: 12px; margin-top: 8px; }
 
+/* Part form (create/update) — mirrors the transaction form's field styling */
+.part-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.part-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.part-form input[type="text"],
+.part-form input[type="url"],
+.part-form input[type="number"],
+.part-form input[type="file"],
+.part-form select,
+.part-form textarea {
+  font-size: 17px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+.part-form input[type="text"]:focus,
+.part-form input[type="url"]:focus,
+.part-form input[type="number"]:focus,
+.part-form select:focus,
+.part-form textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.part-form textarea {
+  resize: vertical;
+}
+.part-form .errorlist {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--err);
+  font-size: 15px;
+}
+.part-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.part-fixtures-fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 8px 0 0;
+}
+.part-fixtures-fieldset legend {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 8px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.part-fixtures-table {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.part-fixtures-table th {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  padding: 4px 8px;
+  text-align: left;
+}
+.part-fixtures-table td {
+  padding: 4px 8px;
+  vertical-align: top;
+}
+.part-fixtures-table .center { text-align: center; }
+.part-fixtures-table .num { text-align: right; }
+
+.part-form-actions .btn {
+  padding: 10px 20px;
+  font-size: 18px;
+  font-weight: 600;
+  min-height: 48px;
+}
+
+/* Distributors checkbox list — a comfortable multi-select for the kiosk */
+.part-form ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.part-form ul li {
+  margin: 0;
+}
+.part-form ul li label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: normal;
+  cursor: pointer;
+}
+.part-form ul li input[type="checkbox"] {
+  min-height: auto;
+  width: auto;
+}
+.part-form ul li label {
+  padding: 6px 0;
+  min-height: 36px;
+}
 
 /* ── 6. Buttons ────────────────────────────────────────────── */
 
@@ -460,7 +602,35 @@ a:hover {
   filter: brightness(1.08);
 }
 .btn-small { min-height: 34px; padding: 6px 12px; font-size: 15px; }
-
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min, 44px);
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn-primary {
+  background: var(--accent);
+  color: white;
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--border);
+}
+.btn-secondary:hover {
+  background: var(--bg-elev);
+}
 
 /* ── 7. Top navigation ─────────────────────────────────────── */
 
@@ -520,6 +690,21 @@ a:hover {
   font-size: 16px;
   color: var(--muted);
 }
+.nav-manager-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 15px;
+  padding: 6px 12px;
+  font-family: inherit;
+  min-height: 36px;
+}
+.nav-manager-toggle:hover {
+  border-color: var(--accent);
+  background: var(--bg-elev);
+}
 .nav-logout-form { margin: 0; }
 .nav-logout-btn {
   font-size: 15px;
@@ -534,6 +719,40 @@ a:hover {
 .nav-logout-btn:hover {
   background: var(--bg-elev);
   border-color: var(--accent);
+}
+/* ── Manager row (second nav) ─────────────────────────────── */
+.topnav-manager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 32px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.nav-manager-label {
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.nav-links-manager {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.nav-link-manager {
+  color: var(--fg);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 2px solid transparent;
+  transition: border-color .15s ease, color .15s ease;
+}
+.nav-link-manager:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 /* Dark-mode toggle button — glyph, small, in the nav */

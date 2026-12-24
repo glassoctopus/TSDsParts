@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if is_create %}New part{% else %}Edit {{ part.part_name }}{% endif %} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  <header class="part-detail-header">
+    {% if is_create %}
+      <a href="{% url 'inventory:part_list' %}" class="back-link">← All parts</a>
+      <h1>New part</h1>
+    {% else %}
+      <a href="{% url 'inventory:part_detail' part.pk %}" class="back-link">← {{ part.part_name }}</a>
+      <h1>Edit {{ part.part_name }}</h1>
+    {% endif %}
+  </header>
+
+  <section class="panel transaction-page-panel">
+    <div class="panel-body">
+      <form method="post" enctype="multipart/form-data" class="part-form">
+        {% csrf_token %}
+
+        <label>
+          <span>Part name</span>
+          {{ form.part_name }}
+          {{ form.part_name.errors }}
+        </label>
+
+        <label>
+          <span>Manufacturer part name</span>
+          {{ form.manufacturer_part_name }}
+          {{ form.manufacturer_part_name.errors }}
+        </label>
+
+        <label>
+          <span>Manufacturer part number</span>
+          {{ form.manufacturer_part_number }}
+          {{ form.manufacturer_part_number.errors }}
+        </label>
+
+        <label>
+          <span>Internal part name</span>
+          {{ form.internal_part_name }}
+          {{ form.internal_part_name.errors }}
+        </label>
+
+        <label>
+          <span>Image</span>
+          {{ form.image }}
+          {{ form.image.errors }}
+          {% if part.image %}
+            <small class="text-muted">Current image: <a href="{{ part.image.url }}" target="_blank">view</a></small>
+          {% endif %}
+        </label>
+
+        <label>
+          <span>QR code</span>
+          {{ form.qr_code }}
+          {{ form.qr_code.errors }}
+        </label>
+
+        <label>
+          <span>Description of item</span>
+          {{ form.description_of_item }}
+          {{ form.description_of_item.errors }}
+        </label>
+
+        <label>
+          <span>Description of usage</span>
+          {{ form.description_of_usage }}
+          {{ form.description_of_usage.errors }}
+        </label>
+
+        <label>
+          <span>Location</span>
+          {{ form.location }}
+          {{ form.location.errors }}
+        </label>
+
+        <label>
+          <span>Last purchased from (URL)</span>
+          {{ form.last_purchased_from }}
+          {{ form.last_purchased_from.errors }}
+        </label>
+
+        <label>
+          <span>Amount in stock</span>
+          {{ form.amount_in_stock }}
+          {{ form.amount_in_stock.errors }}
+        </label>
+
+        <label>
+          <span>Suggested stock amount</span>
+          {{ form.suggested_stock_amount }}
+          {{ form.suggested_stock_amount.errors }}
+        </label>
+
+        <label>
+          <span>Suggested minimum stock amount</span>
+          {{ form.suggested_minimum_stock_amount }}
+          {{ form.suggested_minimum_stock_amount.errors }}
+        </label>
+
+        <label>
+          <span>Suggested maximum stock amount</span>
+          {{ form.suggested_maximum_stock_amount }}
+          {{ form.suggested_maximum_stock_amount.errors }}
+        </label>
+
+        <label>
+          <span>Distributors</span>
+          {{ form.distributors }}
+          {{ form.distributors.errors }}
+        </label>
+
+        <fieldset class="part-fixtures-fieldset">
+            <legend>Used on fixtures</legend>
+            {{ formset.management_form }}
+
+            <table class="table table-compact part-fixtures-table">
+                <thead>
+                <tr>
+                    <th>Fixture</th>
+                    <th class="num">Qty per fixture</th>
+                    <th class="center">Remove</th>
+                </tr>
+                </thead>
+                <tbody id="part-fixture-rows">
+                {% for link_form in formset %}
+                    <tr>
+                    <td>{{ link_form.fixture }}{{ link_form.fixture.errors }}</td>
+                    <td class="num">{{ link_form.quantity_per_fixture }}{{ link_form.quantity_per_fixture.errors }}</td>
+                    <td class="center part-fixture-remove-cell">
+                        <button type="button"
+                                class="btn btn-secondary btn-small part-fixture-remove"
+                                x-data
+                                @click="
+                                let row = $el.closest('tr');
+                                let sel = row.querySelector('select[name$=\'-fixture\']');
+                                let qty = row.querySelector('input[name$=\'-quantity_per_fixture\']');
+                                if (sel) sel.value = '';
+                                if (qty) qty.value = '';
+                                ">Remove</button>
+                    </td>
+                    </tr>
+                    {% for hidden in link_form.hidden_fields %}{{ hidden }}{% endfor %}
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <button type="button" class="btn btn-secondary btn-small" id="add-part-fixture-row">+ Add fixture link</button>
+
+            {{ formset.non_form_errors }}
+            <p class="text-muted">
+                Pick a fixture and a quantity to link this part. Clearing the fixture on an
+                existing row removes the link on save.
+            </p>
+        </fieldset>
+
+        <template id="part-fixture-empty-row">
+            <tr>
+                <td>{{ formset.empty_form.fixture }}</td>
+                <td class="num">{{ formset.empty_form.quantity_per_fixture }}</td>
+                <td class="center part-fixture-remove-cell">
+                <button type="button"
+                        class="btn btn-secondary btn-small part-fixture-remove"
+                        x-data
+                        @click="
+                            let row = $el.closest('tr');
+                            let sel = row.querySelector('select[name$=\'-fixture\']');
+                            let qty = row.querySelector('input[name$=\'-quantity_per_fixture\']');
+                            if (sel) sel.value = '';
+                            if (qty) qty.value = '';
+                        ">Remove</button>
+                </td>
+            </tr>
+            {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+        </template>
+
+        <script>
+        (function () {
+            const addBtn = document.getElementById("add-part-fixture-row");
+            const totalInput = document.querySelector('input[name$="-TOTAL_FORMS"]');
+            const template = document.getElementById("part-fixture-empty-row");
+            const tbody = document.getElementById("part-fixture-rows");
+            if (!addBtn || !totalInput || !template || !tbody) return;
+            addBtn.addEventListener("click", function () {
+            const index = parseInt(totalInput.value, 10);
+            const clone = template.content.cloneNode(true);
+            clone.querySelectorAll("[name], [id]").forEach(function (el) {
+                if (el.name) el.name = el.name.replace(/__prefix__/g, index);
+                if (el.id) el.id = el.id.replace(/__prefix__/g, index);
+            });
+            tbody.appendChild(clone);
+            totalInput.value = index + 1;
+            });
+        })();
+        </script>
+        
+        {{ form.non_field_errors }}
+
+        <div class="part-form-actions">
+          <button type="submit" class="btn btn-primary">
+            {% if is_create %}Create part{% else %}Save changes{% endif %}
+          </button>
+          <a href="{% if is_create %}{% url 'inventory:part_list' %}{% else %}{% url 'inventory:part_detail' part.pk %}{% endif %}"
+             class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

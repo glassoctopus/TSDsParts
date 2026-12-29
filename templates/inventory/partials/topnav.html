@@ -57,11 +57,11 @@
         x-transition.opacity>
     <span class="nav-manager-label">Manager</span>
     <div class="nav-links-manager">
-      <a href="{% url 'inventory:part_list' %}" class="nav-link-manager" {% if active_nav == 'parts' %}nav-link-manager-active{% endif %}>Part add/edit</a>
-      <a href="{% url 'inventory:fixture_list' %}" class="nav-link-manager" {% if active_nav == 'fixtures' %}nav-link-manager-active{% endif %}>Fixtures</a>
-      <a href="{% url 'inventory:brand_list' %}" class="nav-link-manager" {% if active_nav == 'brands' %}nav-link-manager-active{% endif %}>Brands</a>
-      <a href="{% url 'inventory:transaction_list' %}" class="nav-link-manager" {% if active_nav == 'transactions' %}nav-link-manager-active{% endif %}>Transactions</a>
-      <a href="{% url 'inventory:order_list' %}" class="nav-link-manager" {% if active_nav == 'orders' %}nav-link-manager-active{% endif %}>Orders</a>
+      <a href="{% url 'inventory:part_create' %}" class="nav-link-manager" {% if active_nav == 'parts' %}nav-link-manager-active{% endif %}>add Part</a>
+      <a href="{% url 'inventory:fixture_create' %}" class="nav-link-manager" {% if active_nav == 'fixtures' %}nav-link-manager-active{% endif %}>add Fixture</a>
+      <a href="{% url 'inventory:brand_create' %}" class="nav-link-manager" {% if active_nav == 'brands' %}nav-link-manager-active{% endif %}>add Brand</a>
+      <a href="{% url 'inventory:transaction_list' %}" class="nav-link-manager" {% if active_nav == 'transactions' %}nav-link-manager-active{% endif %}>audit Transactions</a>
+      <a href="{% url 'inventory:order_list' %}" class="nav-link-manager" {% if active_nav == 'orders' %}nav-link-manager-active{% endif %}>audit Orders</a>
       <a href="/admin/" class="nav-link nav-link-admin">Admin</a>
     </div>
   </nav>

@@ -4,6 +4,7 @@ from .fixture import Fixture
 from .low_stock_alert import LowStockAlert
 from .ledger import Ledger
 from .order import Order
+from .order_event import OrderEvent
 from .part import Part
 from .parts_on_fixture import PartsOnFixture
 from .transaction import Transaction

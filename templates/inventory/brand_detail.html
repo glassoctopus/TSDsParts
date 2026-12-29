@@ -10,6 +10,10 @@
   <header class="part-detail-header">
     <a href="{% url 'inventory:brand_list' %}" class="back-link">← All brands</a>
     <h1>{{ brand.name }}</h1>
+    {% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
+      <a href="{% url 'inventory:brand_update' brand.pk %}"
+         class="btn btn-edit">Edit brand</a>
+    {% endif %}
   </header>
 
   {# ── Fixtures of this brand ──────────────────────────────── #}

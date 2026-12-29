@@ -15,7 +15,7 @@
     {% endif %}
     {% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
       <a href="{% url 'inventory:part_update' part.pk %}"
-         class="btn btn-secondary btn-small part-detail-edit">Edit part</a>
+         class="btn btn-small part-detail-edit btn-edit">Edit part</a>
     {% endif %}
   </header>
 
@@ -61,7 +61,7 @@
                         (asset {{ order.asset_tag }}, opened {{ order.opened_at|date:"Y-m-d" }})
                       </span>
                       <a href="{% url 'inventory:transaction_create' part.pk %}?order={{ order.pk }}"
-                         class="btn btn-primary btn-small">Add to this order</a>
+                         class="btn btn-primary btn-small btn-confirm">Add to this order</a>
                     </li>
                   {% endfor %}
                 </ul>
@@ -99,9 +99,9 @@
           {% else %}
             <div class="order-start-prompt">
               <a href="{% url 'inventory:transaction_create' part.pk %}"
-                 class="btn btn-primary">Record one-off transaction (no order)</a>
+                 class="btn btn-primary btn-confirm">Record one-off transaction (no order)</a>
               <a href="{% url 'inventory:order_create' %}?from_part={{ part.pk }}"
-                 class="btn btn-secondary">Start an order for this transaction</a>
+                 class="btn btn-tertiary">Start an order for this transaction</a>
             </div>
             <p class="order-start-hint">
               If this transaction is part of a job for a specific fixture, start an order

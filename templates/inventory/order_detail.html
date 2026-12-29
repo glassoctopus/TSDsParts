@@ -6,13 +6,43 @@
 {% block content %}
 <div class="part-detail">
 
-  <header class="part-detail-header">
+    <header class="part-detail-header">
     <a href="{% url 'inventory:order_list' %}" class="back-link">← All orders</a>
-    <h1>Order #{{ order.pk }}</h1>
+
+    <div class="order-detail-title-row">
+      <div class="order-detail-title">
+        <h1>Order #{{ order.pk }}</h1>
+        <span class="badge order-status-{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+
+      <div class="order-header-actions">
+        {% if can_attach %}
+          <form method="post" action="{% url 'inventory:order_close' order.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ok">Close order</button>
+          </form>
+          <form method="post" action="{% url 'inventory:order_cancel' order.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-warn">Cancel order</button>
+          </form>
+        {% elif can_reopen %}
+          <form method="post" action="{% url 'inventory:order_reopen' order.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Reopen order</button>
+          </form>
+        {% elif order.status != "open" %}
+          <p class="order-reopen-blocked text-muted">
+            Cannot reopen — another open order exists for asset
+            <span class="mono">{{ order.asset_tag }}</span>.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
     <p class="part-mpn">
       Asset <span class="mono">{{ order.asset_tag }}</span>
       · {{ order.fixture.brand.name }} {{ order.fixture.model_name }}
-      · {{ order.user.username }}
+      · {{ order.created_by.username }}
     </p>
   </header>
 
@@ -20,12 +50,13 @@
     <div class="part-detail-identity">
       <div class="identity-row stock-row">
         <div class="stock-suggestions">
-          <span>Opened: <strong>{{ order.opened_at|date:"Y-m-d H:i" }}</strong></span>
+          <span>Opened: <strong>{{ order.opened_at|date:"Y-m-d H:i" }}</strong>
+            by {{ order.created_by.username }}</span>
           {% if order.closed_at %}
-            <span>Closed: <strong>{{ order.closed_at|date:"Y-m-d H:i" }}</strong></span>
+            <span>Closed: <strong>{{ order.closed_at|date:"Y-m-d H:i" }}</strong>
+              {% if order.closed_by %}by {{ order.closed_by.username }}{% endif %}</span>
           {% endif %}
         </div>
-        <span class="badge order-status-{{ order.status }}">{{ order.get_status_display }}</span>
       </div>
       {% if order.notes %}
         <p class="order-notes">{{ order.notes|linebreaksbr }}</p>
@@ -34,6 +65,7 @@
   </section>
 
   {# ── Add a transaction: cascade + autocomplete ─────────── #}
+  {% if can_attach %}
   <section class="panel">
     <header class="panel-header">
       <h2>Add a transaction to this order</h2>
@@ -58,6 +90,16 @@
   <section class="panel transaction-page-panel">
     <div class="panel-body" id="transaction-form-container"></div>
   </section>
+  {% else %}
+  <section class="panel">
+    <header class="panel-header">
+      <h2>Add a transaction to this order</h2>
+    </header>
+    <p class="empty-state">
+      This order is {{ order.get_status_display|lower }} — reopen it to add transactions.
+    </p>
+  </section>
+  {% endif %}
 
   {# ── Parts withdrawn summary ─────────────────────────────── #}
   <section class="panel" id="order-withdrawal-summary">
@@ -112,17 +154,17 @@
           </tr>
         </thead>
         <tbody>
-          {% for t in transactions %}
+          {% for transaction in transactions %}
             <tr>
-              <td class="mono">{{ t.occurred_on|date:"Y-m-d H:i" }}</td>
-              <td><a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a></td>
-              <td>{{ t.user.username }}</td>
-              <td class="num {% if t.deposit %}text-ok{% else %}text-err{% endif %}">
-                {{ t.amount_received|default:t.amount_taken }}
+              <td class="mono">{{ transaction.occurred_on|date:"Y-m-d H:i" }}</td>
+              <td><a href="{% url 'inventory:part_detail' transaction.part.pk %}">{{ transaction.part.part_name }}</a></td>
+              <td>{{ transaction.user.username }}</td>
+              <td class="num {% if transaction.deposit %}text-ok{% else %}text-err{% endif %}">
+                {{ transaction.amount_received|default:transaction.amount_taken }}
               </td>
-              <td class="num mono">{{ t.stock_before }} → {{ t.stock_after }}</td>
+              <td class="num mono">{{ transaction.stock_before }} → {{ transaction.stock_after }}</td>
               <td class="text-muted">
-                {% if t.supplier_name %}{{ t.supplier_name }}{% else %}—{% endif %}
+                {% if transaction.supplier_name %}{{ transaction.supplier_name }}{% else %}—{% endif %}
               </td>
             </tr>
           {% endfor %}
@@ -130,6 +172,37 @@
       </table>
     {% else %}
       <p class="empty-state">No transactions on this order yet.</p>
+    {% endif %}
+  </section>
+
+  {# ── Audit trail (OrderEvent) ───────────────────────────── #}
+  <section class="panel" id="order-events">
+    <header class="panel-header">
+      <h2>History</h2>
+    </header>
+    {% if events %}
+      <ol class="event-timeline">
+        {% for event in events %}
+          <li class="event-timeline-item">
+            <span class="event-when mono">{{ event.occurred_on|date:"Y-m-d H:i" }}</span>
+            <span class="event-kind">{{ event.get_kind_display }}</span>
+            <span class="event-who">{{ event.user.username }}</span>
+            {% if event.transaction %}
+              <a class="event-link"
+                 href="{% url 'inventory:part_detail' event.transaction.part.pk %}">
+                {{ event.transaction.part.part_name }}
+              </a>
+            {% endif %}
+            {% if event.old_value or event.new_value %}
+              <span class="event-change">
+                {{ event.old_value|default:"—" }} → {{ event.new_value|default:"—" }}
+              </span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="empty-state">No history yet.</p>
     {% endif %}
   </section>
 

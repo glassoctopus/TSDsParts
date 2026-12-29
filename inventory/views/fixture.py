@@ -1,10 +1,50 @@
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Q
-from django.shortcuts import get_object_or_404, render
+from django.db.models import Q, Count, Exists, OuterRef, IntegerField, Subquery
+from django.db.models.functions import Coalesce
+from django.shortcuts import get_object_or_404, redirect, render
 
-from ..models import Brand, Fixture, Part
+from ..forms import FixtureForm, FixturePartLinkFormSet
+from ..models import Brand, Fixture, PartsOnFixture
 
+def _is_manager(user):
+    """True if the user is a shop manager, staff, or superuser."""
+    if user.is_superuser or user.is_staff:
+        return True
+    profile = getattr(user, "profile", None)
+    return bool(profile and profile.manager)
+
+
+# ── Create ──────────────────────────────────────────────────────
+@login_required
+def fixture_create(request):
+    """Create a new fixture — manager only."""
+    if not _is_manager(request.user):
+        raise PermissionDenied
+
+    if request.method == "POST":
+        form = FixtureForm(request.POST, request.FILES)
+        formset = FixturePartLinkFormSet(request.POST)
+        if not form.is_valid():
+            print("FORM ERRORS:", form.errors)
+        if not formset.is_valid():
+            print("FORMSET ERRORS:", formset.errors, formset.non_form_errors)
+        if form.is_valid() and formset.is_valid():
+            fixture = form.save()
+            formset.instance = fixture
+            formset.save()
+            return redirect("inventory:fixture_detail", pk=fixture.pk)
+    else:
+        form = FixtureForm()
+        formset = FixturePartLinkFormSet()
+
+    return render(request, "inventory/fixture_form.html", {
+        "form": form,
+        "formset": formset,
+        "is_create": True,
+        "active_nav": "fixtures",
+    })
 
 # ── Detail ──────────────────────────────────────────────────────
 @login_required
@@ -31,9 +71,29 @@ def fixture_detail(request, pk):
 @login_required
 def fixture_list(request):
     """Paginated, filterable fixtures list with brand filter."""
+    other_link = PartsOnFixture.objects.filter(
+        part=OuterRef("part_id"),
+    ).exclude(fixture=OuterRef("fixture_id"))
+    
+    shared_subquery = (
+        PartsOnFixture.objects
+        .filter(fixture=OuterRef("pk"))
+        .filter(Exists(other_link))
+        .values("fixture")
+        .annotate(count=Count("part", distinct=True))
+        .values("count")
+    )
+    
     queryset = (
         Fixture.objects
         .select_related("brand")
+        .annotate(
+            part_type_count=Count("parts", distinct=True),
+            shared_part_count=Coalesce(
+                Subquery(shared_subquery, output_field=IntegerField()),
+                0,
+            ),
+        )
         .order_by("brand__name", "model_name")
     )
 
@@ -79,3 +139,30 @@ def fixture_list(request):
 
     return render(request, "inventory/fixture_list.html", context)
 
+# ── Update ──────────────────────────────────────────────────────
+@login_required
+def fixture_update(request, pk):
+    """Update an existing fixture — manager only."""
+    if not _is_manager(request.user):
+        raise PermissionDenied
+
+    fixture = get_object_or_404(Fixture, pk=pk)
+
+    if request.method == "POST":
+        form = FixtureForm(request.POST, request.FILES, instance=fixture)
+        formset = FixturePartLinkFormSet(request.POST, instance=fixture)
+        if form.is_valid() and formset.is_valid():
+            fixture = form.save()
+            formset.save()
+            return redirect("inventory:fixture_detail", pk=fixture.pk)
+    else:
+        form = FixtureForm(instance=fixture)
+        formset = FixturePartLinkFormSet(instance=fixture)
+
+    return render(request, "inventory/fixture_form.html", {
+        "form": form,
+        "formset": formset,
+        "fixture": fixture,
+        "is_create": False,
+        "active_nav": "fixtures",
+    })

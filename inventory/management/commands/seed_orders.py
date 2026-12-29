@@ -7,11 +7,12 @@ from django.db import transaction
 from django.db.models.signals import post_save
 from django.utils import timezone
 
-from inventory.models import Fixture, Order, Transaction
+from inventory.models import Fixture, Order, OrderEvent, Transaction
 from inventory import signals as inventory_signals
 
+
 class Command(BaseCommand):
-    help = "Seed 5-10 orders with withdrawals of parts that the fixture uses."
+    help = "Seed 5-10 orders with withdrawal transactions and audit events."
 
     def add_arguments(self, parser):
         parser.add_argument("--min-orders", type=int, default=5)
@@ -44,12 +45,10 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             for index in range(number_of_orders):
-                user = random.choice(techs)
+                creator = random.choice(techs)
                 fixture = random.choice(fixtures)
 
-                fixture_links = list(
-                    fixture.part_links.select_related("part")
-                )
+                fixture_links = list(fixture.part_links.select_related("part"))
                 if not fixture_links:
                     continue
 
@@ -60,7 +59,7 @@ class Command(BaseCommand):
                 order = Order.objects.create(
                     asset_tag=asset_tag,
                     fixture=fixture,
-                    user=user,
+                    created_by=creator,
                     status="closed" if is_closed else "open",
                     opened_at=opened_at,
                     closed_at=(
@@ -68,6 +67,12 @@ class Command(BaseCommand):
                         if is_closed else None
                     ),
                     notes=f"Seeded order #{index + 1} on {fixture}.",
+                )
+                OrderEvent.objects.create(
+                    order=order,
+                    kind=OrderEvent.Kind.OPENED,
+                    user=creator,
+                    occurred_on=opened_at,
                 )
 
                 number_of_parts = min(random.randint(1, 3), len(fixture_links))
@@ -81,19 +86,39 @@ class Command(BaseCommand):
                     part.amount_in_stock = stock_after
                     part.save(update_fields=["amount_in_stock"])
 
-                    Transaction.objects.create(
+                    with_user = random.choice(techs)   # any tech can withdraw
+                    with_when = opened_at + timedelta(minutes=random.randint(1, 180))
+
+                    txn = Transaction.objects.create(
                         part=part,
-                        user=user,
+                        user=with_user,
                         amount_received=None,
                         amount_taken=quantity,
                         deposit=False,
                         distributor=None,
                         stock_before=stock_before,
                         stock_after=stock_after,
-                        occurred_on=opened_at + timedelta(
-                            minutes=random.randint(1, 180)
-                        ),
+                        occurred_on=with_when,
                         order=order,
+                    )
+                    OrderEvent.objects.create(
+                        order=order,
+                        kind=OrderEvent.Kind.WITHDRAWAL,
+                        user=with_user,
+                        occurred_on=with_when,
+                        transaction=txn,
+                    )
+
+                if is_closed:
+                    closer = random.choice(techs)   # any tech can close
+                    closed_at = order.closed_at
+                    order.closed_by = closer
+                    order.save(update_fields=["closed_by"])
+                    OrderEvent.objects.create(
+                        order=order,
+                        kind=OrderEvent.Kind.CLOSED,
+                        user=closer,
+                        occurred_on=closed_at,
                     )
 
         self.stdout.write(self.style.SUCCESS(

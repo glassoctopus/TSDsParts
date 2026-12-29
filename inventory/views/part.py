@@ -114,7 +114,7 @@ def part_detail(request, pk):
     open_orders_matching = (
         Order.objects
         .filter(
-            user=request.user,
+            created_by=request.user,
             status=Order.Status.OPEN,
             fixture__parts=part,
         )
@@ -124,7 +124,7 @@ def part_detail(request, pk):
 
     open_orders_other = (
         Order.objects
-        .filter(user=request.user, status=Order.Status.OPEN)
+        .filter(created_by=request.user, status=Order.Status.OPEN)
         .exclude(fixture__parts=part)
         .select_related("fixture", "fixture__brand")
         .order_by("-opened_at")

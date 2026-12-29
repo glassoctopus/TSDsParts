@@ -3,11 +3,10 @@ from django.core.paginator import Paginator
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from ..forms import OrderForm, TransactionForm
-from ..models import Brand, Fixture, Order, Part, Transaction
+from ..models import Brand, Fixture, Order, OrderEvent, Part, Transaction
 
 
 # ── Create ──────────────────────────────────────────────────────
@@ -18,15 +17,14 @@ def order_create(request):
         form = OrderForm(request.POST)
         if form.is_valid():
             order = form.save(commit=False)
-            order.user = request.user
+            order.created_by = request.user
             order.save()
+            order._add_event(OrderEvent.Kind.OPENED, request.user)
             part_pk = request.POST.get("from_part") or request.GET.get("from_part")
             if part_pk:
                 return redirect(
                     f"{reverse('inventory:transaction_create', args=[part_pk])}?order={order.pk}"
                 )
-            # No part context — no order_detail view yet, so bounce to the dashboard.
-            # Swap to redirect("inventory:order_detail", pk=order.pk) when that view exists.
             return redirect("inventory:order_detail", pk=order.pk)
     else:
         initial = {}
@@ -44,11 +42,12 @@ def order_create(request):
         "from_part": request.GET.get("from_part") or "",
     })
 
+
 @login_required
 def order_detail(request, pk):
     """Detail page for a single order: identity, cascade picker, transactions, summary."""
     order = get_object_or_404(
-        Order.objects.select_related("fixture", "fixture__brand", "user"),
+        Order.objects.select_related("fixture", "fixture__brand", "created_by", "closed_by"),
         pk=pk,
     )
 
@@ -64,6 +63,12 @@ def order_detail(request, pk):
         .values("part__id", "part__part_name", "part__amount_in_stock")
         .annotate(total_taken=Sum("amount_taken"))
         .order_by("part__part_name")
+    )
+
+    events = (
+        order.events
+        .select_related("user", "transaction__part")
+        .order_by("occurred_on", "pk")
     )
 
     # Cascade context
@@ -115,11 +120,21 @@ def order_detail(request, pk):
     total_brands = Brand.objects.count()
     total_models_in_inventory = Fixture.objects.count()
     total_parts_in_inventory = Part.objects.count()
+    can_reopen = (
+        order.status != Order.Status.OPEN
+        and not Order.objects.filter(
+            asset_tag=order.asset_tag,
+            status=Order.Status.OPEN,
+        ).exclude(pk=order.pk).exists()
+    )
 
     return render(request, "inventory/order_detail.html", {
         "order": order,
         "transactions": transactions,
         "withdrawal_summary": withdrawal_summary,
+        "events": events,
+        "can_attach": order.status == Order.Status.OPEN,
+        "can_reopen": can_reopen,
         "brands": brands,
         "selected_brand": selected_brand,
         "fixtures_for_brand": fixtures_for_brand,
@@ -135,7 +150,8 @@ def order_detail(request, pk):
         "total_models_in_inventory": total_models_in_inventory,
         "total_parts_in_inventory": total_parts_in_inventory,
     })
-    
+
+
 @login_required
 def part_pick_for_order(request, order_pk):
     """Part select's change fires this on order detail.
@@ -160,14 +176,22 @@ def part_pick_for_order(request, order_pk):
             f"{reverse('inventory:transaction_create', args=[part_pk])}?order={order_pk}"
         )
 
-    # HTMX — build the same context transaction_create builds for a GET,
-    # and render the partial directly.
     part_fixtures = (
         part.used_on_fixtures
         .select_related("brand")
         .order_by("brand__name", "model_name")
     )
-    same_brand_model_fixture = order.fixture if order.fixture else (part_fixtures.first() if part_fixtures else None)
+    same_brand_model_fixture = (
+        order.fixture if order.fixture
+        else (part_fixtures.first() if part_fixtures else None)
+    )
+
+    recent_user_transactions = (
+        Transaction.objects
+        .filter(part=part, user=request.user)
+        .order_by("-occurred_on")
+        .select_related("order", "distributor")[:5]
+    )
 
     return render(request, "inventory/partials/transaction_form.html", {
         "form": TransactionForm(),
@@ -176,8 +200,9 @@ def part_pick_for_order(request, order_pk):
         "modal": False,
         "part_fixtures": part_fixtures,
         "same_brand_model_fixture": same_brand_model_fixture,
-        "recent_user_transactions": Transaction.objects.none(),   # no success yet — empty
+        "recent_user_transactions": recent_user_transactions,
     })
+
 
 # ── List ────────────────────────────────────────────────────────
 @login_required
@@ -185,7 +210,7 @@ def order_list(request):
     """Paginated list of orders. 5 per page; pagination controls only if > 1 page."""
     queryset = (
         Order.objects
-        .select_related("fixture", "fixture__brand", "user")
+        .select_related("fixture", "fixture__brand", "created_by")
         .order_by("-opened_at")
     )
 
@@ -196,7 +221,7 @@ def order_list(request):
             Q(asset_tag__icontains=query)
             | Q(fixture__model_name__icontains=query)
             | Q(fixture__brand__name__icontains=query)
-            | Q(user__username__icontains=query)
+            | Q(created_by__username__icontains=query)
         )
 
     # Status filter
@@ -204,10 +229,10 @@ def order_list(request):
     if status_filter in (Order.Status.OPEN, Order.Status.CLOSED, Order.Status.CANCELLED):
         queryset = queryset.filter(status=status_filter)
 
-    # User filter
+    # User filter — matches who CREATED the order
     user_filter = (request.GET.get("user") or "").strip()
     if user_filter:
-        queryset = queryset.filter(user__username=user_filter)
+        queryset = queryset.filter(created_by__username=user_filter)
 
     # Pagination: fixed 5 per page
     per_page = 5
@@ -217,9 +242,9 @@ def order_list(request):
     # Distinct usernames for the user filter dropdown
     usernames = (
         Order.objects
-        .values_list("user__username", flat=True)
+        .values_list("created_by__username", flat=True)
         .distinct()
-        .order_by("user__username")
+        .order_by("created_by__username")
     )
 
     context = {
@@ -239,13 +264,38 @@ def order_list(request):
 
     return render(request, "inventory/order_list.html", context)
 
-# @login_required
-# @require_POST
-# def order_close(request, pk):
-#     order = get_object_or_404(Order, pk=pk)
-#     if order.status != Order.Status.OPEN:
-#         return redirect("inventory:order_detail", pk=order.pk)
-#     order.status = Order.Status.CLOSED
-#     order.closed_at = timezone.now()
-#     order.save(update_fields=["status", "closed_at"])
-#     return redirect("inventory:order_detail", pk=order.pk)
+
+# ── Close / Cancel / Reopen ─────────────────────────────────────
+@login_required
+@require_http_methods(["POST"])
+def order_close(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    if order.status != Order.Status.OPEN:
+        return redirect("inventory:order_detail", pk=order.pk)
+    order.close(request.user)
+    return redirect("inventory:order_detail", pk=order.pk)
+
+
+@login_required
+@require_http_methods(["POST"])
+def order_cancel(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    if order.status == Order.Status.CANCELLED:
+        return redirect("inventory:order_detail", pk=order.pk)
+    order.cancel(request.user)
+    return redirect("inventory:order_detail", pk=order.pk)
+
+
+@login_required
+@require_http_methods(["POST"])
+def order_reopen(request, pk):
+    order = get_object_or_404(Order, pk=pk)
+    if order.status == Order.Status.OPEN:
+        return redirect("inventory:order_detail", pk=order.pk)
+    if Order.objects.filter(
+        asset_tag=order.asset_tag,
+        status=Order.Status.OPEN,
+    ).exclude(pk=order.pk).exists():
+        return redirect("inventory:order_detail", pk=order.pk)
+    order.reopen(request.user)
+    return redirect("inventory:order_detail", pk=order.pk)

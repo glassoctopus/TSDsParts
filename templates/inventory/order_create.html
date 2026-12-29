@@ -50,9 +50,9 @@
         {{ form.non_field_errors }}
 
         <div class="order-create-actions">
-          <button type="submit" class="btn btn-primary">Create order</button>
+          <button type="submit" class="btn btn-primary btn-confirm">Create order</button>
           <a href="{% if from_part %}{% url 'inventory:part_detail' from_part %}{% else %}{% url 'inventory:dashboard' %}{% endif %}"
-             class="btn btn-secondary">Cancel</a>
+             class="btn btn-secondary btn-cancel">Cancel</a>
         </div>
       </form>
 

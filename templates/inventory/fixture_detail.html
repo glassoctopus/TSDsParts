@@ -16,6 +16,10 @@
     {% if fixture.ip_rated %}
       <p class="part-mpn">IP rated</p>
     {% endif %}
+    {% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
+      <a href="{% url 'inventory:fixture_update' fixture.pk %}"
+         class="btn btn-small btn-edit">Edit Fixture</a>
+    {% endif %}
   </header>
 
   {# ── Top: image + identity ───────────────────────────────── #}
@@ -84,7 +88,9 @@
                     {% endif %}
                   </td>
                   <td class="num">×{{ link.quantity_per_fixture }}</td>
-                  <td class="num {% if link.part.amount_in_stock == 0 %}text-err{% endif %}">
+                  <td class="num {% if link.part.amount_in_stock == 0 %}
+                                    text-err
+                                    {% endif %}">
                     {{ link.part.amount_in_stock }}
                   </td>
                 </tr>

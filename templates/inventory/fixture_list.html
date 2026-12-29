@@ -8,6 +8,9 @@
 
   <header class="page-header">
     <h1>Fixtures</h1>
+     {% if request.user.profile.manager or request.user.is_staff or request.user.is_superuser %}
+      <a href="{% url 'inventory:fixture_create' %}" class="btn btn-primary btn-confirm">+ New fixture</a>
+    {% endif %}
   </header>
 
   {# ── Filter bar ──────────────────────────────────────────── #}
@@ -43,7 +46,7 @@
 
       <label class="filter-field filter-field-narrow">
         <span>Per page</span>
-        <select name=name="per_page" class="per-page-select">
+        <select name="per_page" class="per-page-select">
           {% for n in per_page_options %}
             <option value="{{ n }}" {% if n == per_page %}selected{% endif %}>{{ n }}</option>
           {% endfor %}

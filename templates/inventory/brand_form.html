@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if is_create %}New brand{% else %}Edit {{ brand.name }}{% endif %} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  <header class="part-detail-header">
+    {% if is_create %}
+      <a href="{% url 'inventory:brand_list' %}" class="back-link">← All brands</a>
+      <h1>New brand</h1>
+    {% else %}
+      <a href="{% url 'inventory:brand_detail' brand.pk %}" class="back-link">← {{ brand.name }}</a>
+      <h1>Edit {{ brand.name }}</h1>
+    {% endif %}
+  </header>
+
+  <section class="panel transaction-page-panel">
+    <div class="panel-body">
+      <form method="post" class="part-form">
+        {% csrf_token %}
+
+        <label>
+          <span>Name</span>
+          {{ form.name }}
+          {{ form.name.errors }}
+        </label>
+
+        {{ form.non_field_errors }}
+
+        <div class="part-form-actions">
+          <button type="submit" class="btn btn-primary btn-confirm">
+            {% if is_create %}Create brand{% else %}Save changes{% endif %}
+          </button>
+          <a href="{% if is_create %}{% url 'inventory:brand_list' %}{% else %}{% url 'inventory:brand_detail' brand.pk %}{% endif %}"
+             class="btn btn-secondary btn-cancel">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

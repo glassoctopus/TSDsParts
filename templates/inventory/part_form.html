@@ -201,11 +201,11 @@
         {{ form.non_field_errors }}
 
         <div class="part-form-actions">
-          <button type="submit" class="btn btn-primary">
+          <button type="submit" class="btn btn-primary btn-confirm">
             {% if is_create %}Create part{% else %}Save changes{% endif %}
           </button>
           <a href="{% if is_create %}{% url 'inventory:part_list' %}{% else %}{% url 'inventory:part_detail' part.pk %}{% endif %}"
-             class="btn btn-secondary">Cancel</a>
+             class="btn btn-secondary btn-cancel">Cancel</a>
         </div>
       </form>
     </div>

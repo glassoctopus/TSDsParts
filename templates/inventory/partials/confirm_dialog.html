@@ -6,8 +6,8 @@
       {% include summary_template %}
     </div>
     <div class="confirm-dialog-actions">
-      <button type="button" class="btn btn-secondary" @click="open = false">{{ cancel_label|default:"Cancel" }}</button>
-      <button type="button" class="btn btn-primary"
+      <button type="button" class="btn btn-secondary btn-cancel" @click="open = false">{{ cancel_label|default:"Cancel" }}</button>
+      <button type="button" class="btn btn-primary btn-submit"
               hx-post="{{ confirm_hx_post }}"
               hx-target="{{ confirm_hx_target }}"
               hx-swap="innerHTML"

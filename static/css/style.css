@@ -165,6 +165,19 @@ a:hover {
 
 .part-detail-identity { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
+
+/* Link out button in fixture form, didn't really know where to put this in the file */
+.part-fixtures-table .btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.part-link-out {
+  white-space: nowrap;
+}
+
 .identity-row.stock-row {
   display: flex;
   align-items: center;
@@ -573,6 +586,8 @@ a:hover {
   align-items: center;
   gap: 8px;
   font-size: 16px;
+  padding: 6px 0;
+  min-height: 36px;
   font-weight: normal;
   cursor: pointer;
 }
@@ -580,11 +595,6 @@ a:hover {
   min-height: auto;
   width: auto;
 }
-.part-form ul li label {
-  padding: 6px 0;
-  min-height: 36px;
-}
-
 /* ── 6. Buttons ────────────────────────────────────────────── */
 
 .btn-ok {
@@ -621,15 +631,56 @@ a:hover {
   color: white;
 }
 .btn-primary:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.99);
 }
 .btn-secondary {
   background: transparent;
   color: var(--fg);
   border-color: var(--border);
 }
+.btn-tertiary {
+  filter: brightness(1.99);
+  background-color:#16a34a;
+  color: black;
+  border-color:aqua;
+  font-size: 23px;
+  font-weight: 600;
+  text-shadow: 1px 2px 4px rgba(255, 255, 255, 1.0);
+}
 .btn-secondary:hover {
-  background: var(--bg-elev);
+  background-color: #dc2626;
+}
+.btn-tertiary:hover {
+  background-color:#1c3c28;
+  border-color:white;
+}
+.btn-edit {
+  background-color: #fbbf24;
+  color: #f6f7f9;
+  border-color:#d97706;
+  font-size: 23px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 1.0);
+}
+.btn-edit:hover {
+  color: #f6f7f9;
+  border-color:#5d4609;
+}
+.btn-confirm {
+  background-color:#2563eb;
+  color: black;
+  border-color:#4f8df5;
+  font-size: 23px;
+  font-weight: 600;
+  text-shadow: 1px 2px 4px rgb(255, 255, 255);
+}
+.btn-cancel {
+  background-color: #f87171;
+  color: black;
+  border-color: #dc2626;
+  font-size: 23px;
+  font-weight: 600;
+  text-shadow: 1px 2px 4px rgb(255, 255, 255);
 }
 
 /* ── 7. Top navigation ─────────────────────────────────────── */
@@ -922,6 +973,29 @@ a:hover {
   flex-direction: column;
   gap: 24px;
 }
+.order-reopen-blocked {
+  margin: 0;
+  font-size: 15px;
+}
+.order-detail-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.order-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.order-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.order-header-actions form { margin: 0; }
 
 .transaction-page-panel {
   max-width: 666px;

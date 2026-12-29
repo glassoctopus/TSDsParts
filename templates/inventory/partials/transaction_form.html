@@ -147,20 +147,15 @@
 
       <div class="transaction-next-actions">
         <a href="{% url 'inventory:transaction_create' part.pk %}{% if order %}?order={{ order.pk }}{% endif %}"
-           class="btn btn-secondary">Another transaction for this part</a>
-
-        {% if same_brand_model_fixture %}
-          <a href="{% url 'inventory:part_list' %}?brand={{ same_brand_model_fixture.brand.pk }}&fixture={{ same_brand_model_fixture.pk }}"
-             class="btn btn-secondary">
-            New part from {{ same_brand_model_fixture.brand.name }} {{ same_brand_model_fixture.model_name }}
-          </a>
-        {% else %}
-          <a href="{% url 'inventory:part_list' %}"
-             class="btn btn-secondary">Pick another part</a>
-        {% endif %}
-
+           class="btn btn-tertiary">Another transaction for this part</a>
+        <a href="{% url 'inventory:part_list' %}?brand={{ same_brand_model_fixture.brand.pk }}&fixture={{ same_brand_model_fixture.pk }}"
+            class="btn btn-tertiary">
+          New part from {{ same_brand_model_fixture.brand.name }} {{ same_brand_model_fixture.model_name }}
+        </a>
+        <a href="{% url 'inventory:part_list' %}"
+            class="btn btn-tertiary">Pick another part</a>
         <a href="{% url 'inventory:part_detail' part.pk %}"
-           class="btn btn-secondary">Back to {{ part.part_name }}</a>
+           class="btn btn-tertiary">Back to {{ part.part_name }}</a>
       </div>
 
     </div>

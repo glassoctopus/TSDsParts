@@ -1,0 +1,33 @@
+<section class="panel" id="order-withdrawal-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <header class="panel-header">
+    <h2>Parts withdrawn on Order #{{order.pk}}</h2>
+    <a href="{% url 'inventory:transaction_list' %}?order={{ order.pk }}"
+       class="panel-link">View in transaction list →</a>
+  </header>
+  {% if withdrawal_summary %}
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>Part</th>
+          <th class="num">Withdrawn</th>
+          <th class="num">In stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in withdrawal_summary %}
+          <tr>
+            <td>
+              <a href="{% url 'inventory:transaction_list' %}?order={{ order.pk }}&query={{ row.part__part_name|urlencode }}">
+                {{ row.part__part_name }}
+              </a>
+            </td>
+            <td class="num">×{{ row.total_taken|default:0 }}</td>
+            <td class="num">{{ row.part__amount_in_stock }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty-state">No parts withdrawn.</p>
+  {% endif %}
+</section>

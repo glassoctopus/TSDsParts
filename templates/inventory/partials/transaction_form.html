@@ -21,7 +21,8 @@
 
 <div class="transaction-form-wrap"
      x-data="{
-       deposit: '{{ form.deposit.value|yesno:'true,false'|default:'false' }}'
+       deposit: '{{ form.deposit.value|yesno:'true,false'|default:'false' }}',
+       hasOrder: {{ order|yesno:'true,false' }}
      }">
 
   {% if success %}
@@ -42,25 +43,54 @@
         class="transaction-form">
     {% csrf_token %}
 
-    {# Preserve order binding across the POST #}
-    <input type="hidden" name="order" value="{{ order.pk|default:'' }}">
+        {% if not order %}
+      {# Part-page form: order select + toggle, Alpine-locked once an order is picked #}
+      <label x-show="deposit !== 'true'" x-cloak>
+        Order
+        <select name="order"
+                x-ref="orderSelect"
+                @change="hasOrder = ($event.target.value !== ''); deposit = hasOrder ? 'false' : deposit">
+          <option value="">— None —</option>
+          {% for open_order in open_orders %}
+            <option value="{{ open_order.pk }}">
+              #{{ open_order.pk }} · {{ open_order.asset_tag }} · {{ open_order.fixture.brand.name }} {{ open_order.fixture.model_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
 
-    <div class="transaction-toggle">
-      <button type="button"
-              class="transaction-toggle-button"
-              x-bind:class="deposit === 'true' ? 'is-deposit' : 'is-withdraw'"
-              @click="deposit = deposit === 'true' ? 'false' : 'true'">
-        <span x-show="deposit === 'true'">Deposit (+)</span>
-        <span x-show="deposit !== 'true'">Withdraw (−)</span>
-      </button>
-      <input type="hidden" name="deposit" x-bind:value="deposit">
+      <div x-show="!hasOrder" x-cloak class="transaction-toggle">
+        <button type="button"
+                class="transaction-toggle-button"
+                x-bind:class="deposit === 'true' ? 'is-deposit' : 'is-withdraw'"
+                @click="deposit = deposit === 'true' ? 'false' : 'true';
+                        if (deposit === 'true') { hasOrder = false; $refs.orderSelect.value = ''; }">
+          <span x-show="deposit === 'true'">Deposit (+)</span>
+          <span x-show="deposit !== 'true'">Withdraw (−)</span>
+        </button>
 
-      <span class="transaction-toggle-hint"
-            x-bind:class="deposit === 'true' ? 'is-deposit' : 'is-withdraw'">
-        <span x-show="deposit === 'true'">← press this to change to a withdrawal</span>
-        <span x-show="deposit !== 'true'">← press this to change to a deposit</span>
-      </span>
-    </div>
+        <span class="transaction-toggle-hint"
+              x-bind:class="deposit === 'true' ? 'is-deposit' : 'is-withdraw'">
+          <span x-show="deposit === 'true'">← press this to change to a withdrawal</span>
+          <span x-show="deposit !== 'true'">← press this to change to a deposit</span>
+        </span>
+      </div>
+
+      <div x-show="hasOrder" x-cloak class="transaction-direction-locked">
+        <span class="transaction-direction-label">Withdrawal (−)</span>
+        <span class="transaction-toggle-hint is-withdraw">
+          Attached to an order — this transaction withdraws from stock.
+        </span>
+      </div>
+
+      <input type="hidden" name="deposit" x-bind:value="hasOrder ? 'false' : deposit">
+    {% else %}
+      {# Originating order (order detail / part_pick_for_order): fixed #}
+      <input type="hidden" name="order" value="{{ order.pk }}">
+      <input type="hidden" name="deposit" value="false">
+    {% endif %}
+
+    <input type="hidden" name="deposit" x-bind:value="hasOrder ? 'false' : deposit">
 
     <label>Amount
       <input type="number" name="amount" min="1" required
@@ -69,7 +99,7 @@
     </label>
     {{ form.amount.errors }}
 
-    <div x-show="deposit === 'true'">
+    <div x-show="deposit === 'true' && !hasOrder">
       <label>Distributor
         <select name="distributor">
           <option value="">— None —</option>
@@ -95,8 +125,8 @@
     <div class="transaction-actions">
       <button type="button"
               class="btn"
-              x-bind:class="deposit === 'true' ? 'btn-ok' : 'btn-warn'"
-              x-text="deposit === 'true' ? 'Initiate Deposit' : 'Initiate Withdraw'"
+              x-bind:class="(deposit === 'true' && !hasOrder) ? 'btn-ok' : 'btn-warn'"
+              x-text="(deposit === 'true' && !hasOrder) ? 'Initiate Deposit' : 'Initiate Withdraw'"
               hx-get="{% url 'inventory:transaction_confirm' part.pk %}"
               hx-target="#confirmation-container"
               hx-swap="innerHTML"

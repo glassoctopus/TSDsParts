@@ -3,13 +3,14 @@ from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import HttpResponse, get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 
 from ..forms import TransactionForm
 from ..models import Distributor, Order, Part, Transaction
+from .order import order_detail_sections, _open_orders
 
 
 # ── Create ──────────────────────────────────────────────────────
@@ -82,6 +83,9 @@ def transaction_create(request, part_pk):
             transaction.save()
             part.amount_in_stock = transaction.stock_after
             part.save(update_fields=["amount_in_stock"])
+            
+            if transaction.order:
+                transaction.order.record_withdrawal(transaction, request.user)
 
             recent_user_transactions = (
                 Transaction.objects
@@ -93,8 +97,15 @@ def transaction_create(request, part_pk):
             success_amount = transaction.amount_received or abs(transaction.amount_taken or 0)
 
             if is_htmx:
+                if transaction.order:
+                    response = HttpResponse(status=204)
+                    response["HX-Redirect"] = reverse(
+                        "inventory:order_detail", args=[transaction.order.pk]
+                    )
+                    return response
+
                 form = TransactionForm()
-                return render(request, "inventory/partials/transaction_form.html", {
+                response = render(request, "inventory/partials/transaction_form.html", {
                     "form": form,
                     "part": part,
                     "order": order,
@@ -105,7 +116,22 @@ def transaction_create(request, part_pk):
                     "part_fixtures": part_fixtures,
                     "same_brand_model_fixture": same_brand_model_fixture,
                     "recent_user_transactions": recent_user_transactions,
+                    "open_orders": _open_orders(request.user),
                 })
+
+                # OOB is kept for now — superseded by HX-Redirect above when an
+                # order is attached, but retained in case a non-redirect order
+                # path is reintroduced.
+                if transaction.order:
+                    oob_context = order_detail_sections(transaction.order)
+                    oob_context["oob"] = True
+                    response.write(
+                        render(request, "inventory/partials/order_withdrawal_summary.html", oob_context).content.decode()
+                    )
+                    response.write(
+                        render(request, "inventory/partials/order_transactions.html", oob_context).content.decode()
+                    )
+                return response
 
             if order:
                 return redirect("inventory:order_detail", pk=order.pk)
@@ -122,6 +148,7 @@ def transaction_create(request, part_pk):
         "form": form,
         "part": part,
         "order": order,
+        "open_orders": _open_orders(request.user),
         "modal": False,
         "part_fixtures": part_fixtures,
         "same_brand_model_fixture": same_brand_model_fixture,

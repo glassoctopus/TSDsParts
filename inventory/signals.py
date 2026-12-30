@@ -1,4 +1,5 @@
 from datetime import timedelta
+import logging
 
 from django.db.models import F
 from django.db.models.signals import post_save
@@ -7,6 +8,8 @@ from django.utils import timezone
 
 from inventory.models import LowStockAlert, Part, Transaction
 from inventory.services.posta import send_email
+
+logger = logging.getLogger(__name__)
 
 COOLDOWN = timedelta(hours=12)
 MIN_LOW_PARTS = 2  # only alert when more than one part is low
@@ -43,8 +46,11 @@ def check_low_stock(sender, instance, created, **kwargs):
         f"(min {p.suggested_minimum_stock_amount})"
         for p in low_parts
     )
-    send_email(
-        subject=f"TSDsParts low stock: {count} parts need reorder",
-        body=body,
-    )
+    try:
+        send_email(
+            subject=f"TSDsParts low stock: {count} parts need reorder",
+            body=body,
+        )
+    except Exception:
+        logger.exception("Low-stock alert email failed for part %s", part.pk)
     LowStockAlert.objects.create(part_count=count, body=body)

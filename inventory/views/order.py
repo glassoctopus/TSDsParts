@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, Case, IntegerField, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
@@ -42,6 +42,29 @@ def order_create(request):
         "from_part": request.GET.get("from_part") or "",
     })
 
+def order_detail_sections(order):
+    """The context the order-detail summary/transactions partials need.
+
+    Shared by order_detail and transaction_create's OOB response so both
+    render the same HTML.
+    """
+    withdrawal_summary = (
+        order.transactions
+        .filter(deposit=False, amount_taken__isnull=False)
+        .values("part__id", "part__part_name", "part__amount_in_stock")
+        .annotate(total_taken=Sum("amount_taken"))
+        .order_by("part__part_name")
+    )
+    transactions = (
+        order.transactions
+        .select_related("part", "user", "distributor")
+        .order_by("-occurred_on")
+    )
+    return {
+        "order": order,
+        "withdrawal_summary": withdrawal_summary,
+        "transactions": transactions,
+    }
 
 @login_required
 def order_detail(request, pk):
@@ -51,24 +74,12 @@ def order_detail(request, pk):
         pk=pk,
     )
 
-    transactions = (
-        order.transactions
-        .select_related("part", "user", "distributor")
-        .order_by("-occurred_on")
-    )
-
-    withdrawal_summary = (
-        order.transactions
-        .filter(deposit=False, amount_taken__isnull=False)
-        .values("part__id", "part__part_name", "part__amount_in_stock")
-        .annotate(total_taken=Sum("amount_taken"))
-        .order_by("part__part_name")
-    )
+    detail_sections = order_detail_sections(order)
 
     events = (
         order.events
         .select_related("user", "transaction__part")
-        .order_by("occurred_on", "pk")
+        .order_by("-occurred_on", "-pk")
     )
 
     # Cascade context
@@ -129,9 +140,7 @@ def order_detail(request, pk):
     )
 
     return render(request, "inventory/order_detail.html", {
-        "order": order,
-        "transactions": transactions,
-        "withdrawal_summary": withdrawal_summary,
+        **detail_sections,
         "events": events,
         "can_attach": order.status == Order.Status.OPEN,
         "can_reopen": can_reopen,
@@ -151,6 +160,21 @@ def order_detail(request, pk):
         "total_parts_in_inventory": total_parts_in_inventory,
     })
 
+def _open_orders(user):
+    """Open orders for the transaction select: the user's own first, then the rest."""
+    return (
+        Order.objects
+        .filter(status=Order.Status.OPEN)
+        .select_related("fixture", "fixture__brand", "created_by")
+        .annotate(
+            is_mine=Case(
+                When(created_by=user, then=1),
+                default=0,
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("-is_mine", "-opened_at")
+    )
 
 @login_required
 def part_pick_for_order(request, order_pk):

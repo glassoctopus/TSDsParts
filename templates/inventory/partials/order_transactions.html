@@ -1,0 +1,37 @@
+<section class="panel" id="order-transactions"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <header class="panel-header">
+    <h2>Transactions <span class="badge">{{ transactions|length }}</span></h2>
+  </header>
+  {% if transactions %}
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Part</th>
+          <th>User</th>
+          <th class="num">Δ</th>
+          <th class="num">Before → After</th>
+          <th>Supplier</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for transaction in transactions %}
+          <tr>
+            <td class="mono">{{ transaction.occurred_on|date:"Y-m-d H:i" }}</td>
+            <td><a href="{% url 'inventory:part_detail' transaction.part.pk %}">{{ transaction.part.part_name }}</a></td>
+            <td>{{ transaction.user.username }}</td>
+            <td class="num {% if transaction.deposit %}text-ok{% else %}text-err{% endif %}">
+              {{ transaction.amount_received|default:transaction.amount_taken }}
+            </td>
+            <td class="num mono">{{ transaction.stock_before }} → {{ transaction.stock_after }}</td>
+            <td class="text-muted">
+              {% if transaction.supplier_name %}{{ transaction.supplier_name }}{% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty-state">No transactions on this order yet.</p>
+  {% endif %}
+</section>

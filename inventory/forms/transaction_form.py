@@ -43,6 +43,9 @@ class TransactionForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        # An order transaction is always a withdrawal.
+        if self.data.get("order"):
+            cleaned["deposit"] = False
         deposit = cleaned.get("deposit")
         amount = cleaned.get("amount")
         distributor = cleaned.get("distributor")

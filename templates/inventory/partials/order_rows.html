@@ -3,9 +3,10 @@
     <thead>
       <tr>
         <th>Opened</th>
-        <th>Asset tag</th>
+        <th>Order #</th>
+        <th>on Asset tag</th>
         <th>Fixture</th>
-        <th>User</th>
+        <th>Opened by</th>
         <th>Status</th>
         <th>Parts withdrawn</th>
       </tr>
@@ -14,20 +15,17 @@
       {% for order in page.object_list %}
         <tr>
           <td class="mono">{{ order.opened_at|date:"Y-m-d H:i" }}</td>
+          <td class="mono"><a href="{% url 'inventory:order_detail' order.pk %}">Order# {{order.pk}}</a></td>
           <td class="mono">
             <a href="{% url 'inventory:order_detail' order.pk %}">{{ order.asset_tag }}</a>
           </td>
           <td>{{ order.fixture.brand.name }} {{ order.fixture.model_name }}</td>
-          <td>{{ order.user.username }}</td>
+          <td>{{ order.created_by.username }}</td>
           <td>
             <span class="badge order-status-{{ order.status }}">{{ order.get_status_display }}</span>
           </td>
           <td class="text-muted order-summary">
-            {% if order.has_withdrawals %}
-                {{ order.parts_withdrawn_summary|linebreaksbr }}
-            {% else %}
-                —
-            {% endif %}
+              {{ order.parts_withdrawn_summary|linebreaksbr }}
           </td>
         </tr>
       {% endfor %}

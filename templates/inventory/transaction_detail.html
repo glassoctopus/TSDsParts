@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Transaction #{{ transaction.pk }} — TSDsParts{% endblock %}
+
+{% block content %}
+<div class="part-detail">
+
+  <header class="part-detail-header">
+    <a href="{% url 'inventory:transaction_list' %}" class="back-link">← All transactions</a>
+
+    <div class="order-detail-title-row">
+      <div class="order-detail-title">
+        <h1>Transaction #{{ transaction.pk }}</h1>
+        <span class="badge {% if transaction.deposit %}order-status-open{% else %}order-status-cancelled{% endif %}">
+          {% if transaction.deposit %}Deposit{% else %}Withdrawal{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <p class="part-mpn">
+      {{ transaction.occurred_on|date:"Y-m-d H:i" }}
+      · by {{ transaction.user.username }}
+    </p>
+  </header>
+
+  <section class="part-detail-top">
+    <div class="part-detail-identity">
+      <div class="identity-row stock-row">
+        <div class="stock-amount">
+          <span class="stock-number">
+            {% if transaction.deposit %}+{% else %}−{% endif %}{{ transaction.amount_received|default:transaction.amount_taken|cut:"-" }}
+          </span>
+          <span class="stock-label">{% if transaction.deposit %}deposited{% else %}withdrawn{% endif %}</span>
+        </div>
+        <div class="stock-suggestions">
+          <span>Stock: <strong class="mono">{{ transaction.stock_before }} → {{ transaction.stock_after }}</strong></span>
+        </div>
+      </div>
+
+      <dl class="identity-fields">
+        <dt>Part</dt>
+        <dd><a href="{% url 'inventory:part_detail' transaction.part.pk %}">{{ transaction.part.part_name }}</a></dd>
+
+        <dt>Recorded by</dt>
+        <dd>{{ transaction.user.username }}</dd>
+
+        <dt>When</dt>
+        <dd class="mono">{{ transaction.occurred_on|date:"Y-m-d H:i" }}</dd>
+
+        <dt>Direction</dt>
+        <dd>
+          {% if transaction.deposit %}
+            <span class="text-ok">Deposit</span>
+          {% else %}
+            <span class="text-err">Withdrawal</span>
+          {% endif %}
+        </dd>
+
+        <dt>Amount</dt>
+        <dd class="mono">{{ transaction.amount_received|default:transaction.amount_taken }}</dd>
+
+        <dt>Stock</dt>
+        <dd class="mono">{{ transaction.stock_before }} → {{ transaction.stock_after }}</dd>
+
+        {% if transaction.distributor %}
+          <dt>Distributor</dt>
+          <dd>{{ transaction.distributor.name }}</dd>
+        {% endif %}
+
+        {% if transaction.supplier_name %}
+          <dt>Supplier</dt>
+          <dd>{{ transaction.supplier_name }}</dd>
+        {% endif %}
+
+        {% if transaction.inventory_check %}
+          <dt>Inventory check</dt>
+          <dd>
+            <span class="badge">check</span>
+            {% if transaction.inventory_amount_overwrite is not None %}
+              overwrite: <span class="mono">{{ transaction.inventory_amount_overwrite }}</span>
+            {% endif %}
+          </dd>
+        {% endif %}
+
+        {% if transaction.order %}
+          <dt>Order</dt>
+          <dd>
+            <a href="{% url 'inventory:order_detail' transaction.order.pk %}">
+              #{{ transaction.order.pk }} · {{ transaction.order.asset_tag }} · {{ transaction.order.fixture.brand.name }} {{ transaction.order.fixture.model_name }}
+            </a>
+          </dd>
+        {% endif %}
+      </dl>
+    </div>
+  </section>
+
+  {# room for future panels below #}
+
+</div>
+{% endblock %}

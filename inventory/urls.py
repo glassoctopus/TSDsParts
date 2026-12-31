@@ -7,7 +7,7 @@ from .views.fixture import fixture_create, fixture_detail, fixture_list, fixture
 from .views.part import part_autocomplete, part_create, part_detail, part_list, part_options, fixture_options, part_update
 from .views.order import order_create, order_detail, order_close, order_cancel, order_reopen, order_list, part_pick_for_order
 from .views.scan import scan
-from .views.transaction import transaction_create, transaction_list, transaction_confirm
+from .views.transaction import transaction_create, transaction_list, transaction_confirm, transaction_detail
 
 from django.http import HttpResponse
 
@@ -52,6 +52,7 @@ urlpatterns = [
     path("orders/<int:pk>/reopen/", order_reopen, name="order_reopen"), 
     
     path("transactions/", transaction_list, name="transaction_list"),
+    path("transactions/<int:pk>/", transaction_detail, name="transaction_detail"),
     
 ]
 

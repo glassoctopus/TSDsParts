@@ -110,6 +110,14 @@ def part_update(request, pk):
 def part_detail(request, pk):
     """Detail page for a single part."""
     part = get_object_or_404(Part, pk=pk)
+    
+    part_orders = (
+        Order.objects
+        .filter(transactions__part=part)
+        .distinct()
+        .select_related("fixture", "fixture__brand")
+        .order_by("-opened_at")
+    )
 
     open_orders_matching = (
         Order.objects
@@ -144,13 +152,13 @@ def part_detail(request, pk):
 
     return render(request, "inventory/part_detail.html", {
         "part": part,
+        "part_orders": part_orders,
         "open_orders_matching": open_orders_matching,
         "open_orders_other": open_orders_other,
         "recent_transactions": recent_transactions,
         "fixture_links": fixture_links,
         "supplier_history": supplier_history,
     })
-
 
 # ── List ────────────────────────────────────────────────────────
 @login_required

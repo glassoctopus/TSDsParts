@@ -1,12 +1,14 @@
 from django.db import models
+import uuid
 
 class Part(models.Model):
+    uid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     part_name = models.CharField(max_length=69)
     manufacturer_part_name = models.CharField(max_length=666, default="", blank=True)
     manufacturer_part_number = models.CharField(max_length=666, default="", blank=True)
     internal_part_name = models.CharField(max_length=666, default="", blank=True)
     image = models.ImageField(upload_to="parts/", blank=True, null=True)
-    qr_code = models.CharField(max_length=113, unique=True, blank=True, null=True)
+    qr_content = models.CharField(max_length=121, editable=False, unique=True, blank=True, null=True)
     description_of_item = models.TextField(default="", blank=True)
     description_of_usage = models.TextField(default="", blank=True)
     distributors = models.ManyToManyField(

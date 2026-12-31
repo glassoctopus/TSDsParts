@@ -38,10 +38,10 @@
       <div class="identity-row stock-row">
         <div class="stock-amount {% if fixture.stock_count == 0 %}text-err{% endif %}">
           <span class="stock-number">{{ fixture.stock_count }}</span>
-          <span class="stock-label">in stock</span>
+          <span class="stock-label text-larger">{{ fixture.model_name }}in Pulse inventory</span>
         </div>
         <div class="stock-suggestions">
-          <span>{{ fixture.total_part_types }} part type{{ fixture.total_part_types|pluralize }}</span>
+          <span class="mono-large">{{ fixture.total_part_types }} seperate part type{{ fixture.total_part_types|pluralize }} in inventory for the {{ fixture.model_name }}</span>
         </div>
       </div>
 

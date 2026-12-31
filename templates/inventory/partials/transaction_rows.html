@@ -3,6 +3,7 @@
     <thead>
       <tr>
         <th>When</th>
+        <th>ID #</th>
         <th>Part</th>
         <th>User</th>
         <th class="num">Δ</th>
@@ -14,6 +15,9 @@
       {% for t in page.object_list %}
         <tr>
           <td class="mono">{{ t.occurred_on|date:"Y-m-d H:i" }}</td>
+          <td>
+            <a href="{% url 'inventory:transaction_detail' t.pk %}" class="text-muted">#{{ t.pk }}</a>
+          </td>
           <td>
             <a href="{% url 'inventory:part_detail' t.part.pk %}">{{ t.part.part_name }}</a>
             {% if t.inventory_check %}<span class="badge">check</span>{% endif %}

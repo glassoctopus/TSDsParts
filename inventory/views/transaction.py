@@ -156,6 +156,25 @@ def transaction_create(request, part_pk):
     })
 
 @login_required
+def transaction_detail(request, pk):
+    """Read-only detail page for a single transaction."""
+    transaction = get_object_or_404(
+        Transaction.objects.select_related(
+            "part",
+            "user",
+            "distributor",
+            "order",
+            "order__fixture",
+            "order__fixture__brand",
+        ),
+        pk=pk,
+    )
+
+    return render(request, "inventory/transaction_detail.html", {
+        "transaction": transaction,
+    })
+
+@login_required
 def transaction_confirm(request, part_pk):
     """HTMX GET — renders the confirmation summary for a pending transaction."""
     part = get_object_or_404(Part, pk=part_pk)
@@ -197,11 +216,16 @@ def transaction_list(request):
 
     q = (request.GET.get("query") or "").strip()
     if q:
-        queryset = queryset.filter(
+        part_match = (
             Q(part__part_name__icontains=q)
             | Q(part__manufacturer_part_number__icontains=q)
             | Q(part__internal_part_name__icontains=q)
         )
+        id_part = q.lstrip('#').strip()
+        if id_part.isdigit():
+            queryset = queryset.filter(part_match | Q(pk=int(id_part)))
+        else:
+            queryset = queryset.filter(part_match)
 
     user_filter = (request.GET.get("user") or "").strip()
     if user_filter:
